@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostica variabili</title>
+<style>
+body{font:16px/1.45 system-ui,sans-serif;margin:0;padding:16px;background:#eef1ef;color:#14232b;max-width:640px;margin:auto}
+h1{font-size:20px}.r{background:#fff;border:2px solid #14232b;border-radius:10px;padding:10px 12px;margin:10px 0}
+.ok{border-color:#0f7b4b}.ko{border-color:#b8372b}.n{font-family:ui-monospace,monospace;font-weight:800}
+h2{font-size:17px;margin:20px 0 4px}.d{font-size:13px;opacity:.85}.nt{border-color:#53656d}.s{font-weight:800}.ok .s{color:#0f7b4b}.ko .s{color:#b8372b}
+@media(prefers-color-scheme:dark){body{background:#0e171c;color:#e9f0ec}.r{background:#16232a;border-color:#9db0b8}.ok{border-color:#3ddc97}.ko{border-color:#ff7a6b}.ok .s{color:#3ddc97}.ko .s{color:#ff7a6b}}
+</style></head><body>
+<h1>Diagnostica delle variabili di Netlify</h1>
+<p>Questa pagina controlla se il sito vede le variabili. Non mostra mai i valori.</p>
+<div id="out">Controllo in corso…</div>
+<script>
+fetch("/api/diagnostica").then(r=>r.json()).then(d=>{
+  const o=document.getElementById("out");o.innerHTML="";
+  for(const k of ["TELEGRAM_BOT_TOKEN","TELEGRAM_CHAT_ID","APP_KEY"]){
+    const x=d[k],ok=x.esito==="OK";
+    o.insertAdjacentHTML("beforeend",`<div class="r ${ok?"ok":"ko"}"><div class="n">${k}</div><div class="s">${ok?"✔ OK":"✖ "+x.esito}</div>${x.destinatari?`<div>Destinatari: ${x.destinatari}</div>`:""}${x.lunghezza?`<div>Lunghezza: ${x.lunghezza} caratteri</div>`:""}</div>`);
+  }
+  o.insertAdjacentHTML("beforeend",`<h2>Variabili facoltative</h2><p>Se non le imposti l'app usa il valore predefinito: non è un errore.</p>`);
+  for(const x of d.facoltative){
+    const cls=(x.stato==="ok"||x.stato==="schermo")?"ok":x.stato==="errore"?"ko":"nt";
+    const ico=(x.stato==="ok"||x.stato==="schermo")?"✔":x.stato==="errore"?"✖":"ℹ";
+    o.insertAdjacentHTML("beforeend",`<div class="r ${cls}"><div class="n">${x.nome}</div><div class="s">${ico} ${x.esito}</div><div class="d">${x.descrizione} · valore in uso: <b>${x.valore}</b></div></div>`);
+  }
+  o.insertAdjacentHTML("beforeend",`<p>${d.ricordati}</p><h2>Lettura di prova da Borsa Italiana</h2><div id="prova" class="r nt">Lettura in corso…</div>`);
+  fetch("/api/diagnostica?prova=1").then(r=>r.json()).then(p=>{
+    const l=p.lettura||{},ok=l.esito==="OK",u=p.ultimaRilevazione;
+    document.getElementById("prova").className="r "+(ok?"ok":"ko");
+    document.getElementById("prova").innerHTML=`<div class="s">${ok?"✔":"✖"} ${l.esito||"?"}</div>`+
+      (l.titolo?`<div>Titolo provato: <b>${l.titolo}</b> (${l.isin})</div>`:"")+
+      (l.denominazione?`<div>Denominazione letta: <b>${l.denominazione}</b></div>`:"")+
+      (l.prezzo!=null?`<div>Prezzo letto: <b>${l.prezzo}</b> · variazione ${l.variazionePct??"n.d."}% · campi letti: ${l.campiLetti}</div>`:"")+
+      (l.indirizzo?`<div class="d">${l.indirizzo}</div>`:"")+
+      `<div style="margin-top:6px">${u?`Intervallo di aggiornamento scelto: <b>ogni ${u.intervalloMinuti} minuti</b><br>Ultima rilevazione salvata: <b>${u.minutiFa} minuti fa</b> (${new Date(u.quando).toLocaleString("it-IT")}) · mercato ${u.mercatoAperto?"aperto":"chiuso"}`:"Nessuna rilevazione ancora salvata: premi Aggiorna nell'app."}</div>`;
+  }).catch(e=>{document.getElementById("prova").textContent="Errore: "+e.message;});
+}).catch(e=>{document.getElementById("out").textContent="Errore: la funzione api non risponde ("+e.message+"). Controlla che il deploy sia Published e che in Functions compaia api."});
+</script></body></html>

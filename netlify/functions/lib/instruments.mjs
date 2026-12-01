@@ -12,11 +12,11 @@ export const INSTRUMENTS = [
   { id: "IT0005482994", isin: "IT0005482994", ticker: "BTP€i 2", name: "BTP€i", group: "BTP€i", amount: 8000, kind: "btpi" },
   // ETF governativi euro
   { id: "IBGS", isin: "IE00B14X4Q57", ticker: "IBGS", name: "iShares € Govt Bond 1-3yr", group: "ETF governativi euro", amount: 10000, kind: "etf" },
-  { id: "SEGA", isin: "", ticker: "SEGA", name: "ETF governativo euro", group: "ETF governativi euro", amount: 20000, kind: "etf" },
+  { id: "SEGA", isin: "IE00B4WXJJ64", ticker: "SEGA", name: "iShares Core € Govt Bond", group: "ETF governativi euro", amount: 20000, kind: "etf" },
   { id: "IBCI", isin: "IE00B0M62X26", ticker: "IBCI", name: "iShares € Inflation Linked Govt", group: "ETF governativi euro", amount: 10000, kind: "etf" },
   // ETF corporate
   { id: "IEAC", isin: "IE00B3F81R35", ticker: "IEAC", name: "iShares Core € Corp Bond", group: "ETF corporate", amount: 20000, kind: "etf" },
-  { id: "IBCX", isin: "", ticker: "IBCX", name: "ETF corporate", group: "ETF corporate", amount: 15000, kind: "etf" },
+  { id: "IBCX", isin: "IE0032523478", ticker: "IBCX", name: "iShares € Corp Bond Large Cap", group: "ETF corporate", amount: 15000, kind: "etf" },
   { id: "VECA", isin: "IE00BZ163G84", ticker: "VECA", name: "Vanguard EUR Corporate Bond", group: "ETF corporate", amount: 15000, kind: "etf" },
   // Azionario globale
   { id: "VWCE", isin: "IE00BK5BQT80", ticker: "VWCE", name: "Vanguard FTSE All-World", group: "Azionario globale", amount: 10000, kind: "etf" },
@@ -29,3 +29,16 @@ export const INSTRUMENTS = [
 ];
 
 export const TOTAL = INSTRUMENTS.reduce((s, i) => s + i.amount, 0);
+
+// ISIN verificati sulle schede di Borsa Italiana: servono a completare in automatico i titoli salvati senza ISIN
+export const KNOWN_ISIN = { SEGA: "IE00B4WXJJ64", IBCX: "IE0032523478" };
+
+// Pagine degli emittenti (iShares/BlackRock) con TER, rendimento a scadenza (YTM) e duration, verificate per questi ETF.
+// Per altri ETF si indica l'indirizzo della pagina nel campo "URL emittente" del titolo.
+export const ISSUER_HINTS = {
+  IE00B3F81R35: 251726, // IEAC  iShares Core € Corp Bond
+  IE00B14X4Q57: 251733, // IBGS  iShares € Govt Bond 1-3yr
+  IE00B4WXJJ64: 251740, // SEGA  iShares Core € Govt Bond
+  IE00B0M62X26: 251739, // IBCI  iShares € Inflation Linked Govt Bond
+  IE0032523478: 251565, // IBCX  iShares € Corp Bond Large Cap
+};
