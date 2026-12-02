@@ -1,0 +1,1239 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14232b">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<title>Borsa Monitor</title>
+<style>
+  :root{
+    --bg:#eef1ef; --card:#fff; --ink:#14232b; --muted:#53656d; --line:#c3cdc8; --strong:#14232b;
+    --up:#0f7b4b; --down:#b8372b; --accent:#1b4f72; --head:#14232b; --warn:#8a5700; --tint:#e3ebf0;
+    --yellow:#ffe14d; --cl:#6f8079; --orange:#ffa94d; --green:#83f52c; --grtxt:#000000; --grup:#0a5c37; --grdown:#9b2216; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0e171c; --card:#16232a; --ink:#e9f0ec; --muted:#9db0b8; --line:#34474f; --strong:#9db0b8;
+      --up:#3ddc97; --down:#ff4d4d; --accent:#7cc0ee; --head:#0a1115; --warn:#e8b04a; --tint:#1d3039; --cl:#7f98a3; --green:#83f52c; --grtxt:#000000; --grup:#0a5c37; --grdown:#9b2216; color-scheme: dark; }
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  h1{font-size:20px;margin:0 0 6px}h2{font-size:16px;margin:16px 0 6px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 10px}.small{font-size:12px;color:var(--muted)}
+  button{font:inherit;cursor:pointer;border:1px solid var(--strong);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:42px}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  @media (prefers-color-scheme: dark){button.primary{color:#0a1115}}
+  input,select,textarea{font:inherit;min-height:42px;border:1px solid var(--strong);border-radius:8px;padding:6px 10px;background:var(--card);color:var(--ink);width:100%}
+  textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  /* barra superiore */
+  header{background:var(--head);color:#e9f0ec;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+  .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .top h1{flex:1;margin:0;color:#fff;min-width:140px}
+  header button{background:#223640;border-color:#4a6573;color:#fff;min-height:38px;padding:6px 11px}
+  .stamp{font-size:13px;color:#b5c7ce;margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+  .stamp b{color:#fff;font-size:15px}
+  .pill{padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700}
+  .open{background:#134e36;color:#8ff0c3}.closed{background:#3a3f43;color:#cfd6d9}
+  .banner{background:var(--yellow);color:#14232b;font-weight:600;padding:8px 14px;font-size:13px}
+  /* riquadri riepilogo */
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:10px 12px 4px}
+  @media(min-width:760px){.cards{grid-template-columns:repeat(4,1fr)}}
+  .card{background:var(--card);border:2px solid var(--strong);border-radius:10px;padding:8px 10px}
+  .card .k{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+  .card .v{font-size:19px;font-weight:750;font-variant-numeric:tabular-nums}
+  .card .n{font-size:12px;color:var(--muted)}
+  .up{color:var(--up)}.down{color:var(--down)}
+  .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 12px}
+  .tools label{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600}
+  .tools input{width:auto;min-height:0}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:2px 12px 8px;font-size:12.5px;color:var(--muted)}
+  .sw{display:inline-block;width:14px;height:14px;border:1px solid var(--strong);vertical-align:-2px;margin-right:4px}
+  .sw.y{background:var(--yellow)}.sw.g{background:var(--green)}
+  /* tabella */
+  .wrap{overflow:auto;max-height:80dvh;margin:0 8px;border:3px solid var(--strong);border-radius:6px;-webkit-overflow-scrolling:touch;background:var(--card)}
+  table{border-collapse:separate;border-spacing:0;min-width:100%;background:var(--card)}
+  table#tbl{width:max-content;min-width:0}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--cl);border-right:1px solid var(--cl);white-space:nowrap}
+  .sep{border-left:3px solid var(--strong)}
+  thead th{position:sticky;background:var(--head);color:#fff;text-align:right;font-size:12.5px;font-weight:700;border-right:1px solid #9fb6c1;border-bottom:1px solid #9fb6c1}
+  thead tr:first-child th{top:0;height:34px;padding-top:0;padding-bottom:0;text-align:center;font-size:12px;letter-spacing:.05em;text-transform:uppercase;background:#0a1115;border-bottom:1px solid #9fb6c1}
+  thead tr:nth-child(2) th{top:34px;border-bottom:3px solid #fff}
+  thead th.sep{border-left:3px solid #fff}
+  tr.grp td{background:var(--tint);font-weight:800;font-size:14px;color:var(--accent);border-top:3px solid var(--strong);border-bottom:2px solid var(--strong);position:sticky;left:0;z-index:3}
+  tbody tr.row:nth-child(even) td:not(.hl){background:color-mix(in srgb,var(--tint) 45%,var(--card))}
+  tbody tr.row{cursor:pointer}
+  tbody tr.row:active td{filter:brightness(.94)}
+  td.id{white-space:normal;min-width:210px;max-width:250px}
+  .isin{font-weight:800;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;letter-spacing:.02em}
+  .full{font-weight:600;font-size:13px;line-height:1.25;margin:2px 0}
+  .tkr{font-size:12px;color:var(--muted)}.tkr b{color:var(--ink);background:var(--tint);padding:0 6px;border-radius:4px}
+  .last{font-weight:800;font-size:17px}
+  .b{font-weight:800}
+  td.gr{background:var(--green)!important;color:var(--grtxt)!important;box-shadow:inset 0 0 0 1px rgba(40,140,70,.5)}
+  .ver{font-size:11px;font-weight:600;opacity:.75;vertical-align:middle;margin-left:4px}
+  td.gr .up{color:var(--grup)}td.gr .down{color:var(--grdown)}
+  td.hl{background:var(--yellow)!important;color:#14232b!important}
+  td.hl .up{color:#0a5c37}td.hl .down{color:#9b2216}
+  .err{color:var(--warn);font-size:12.5px;white-space:normal;min-width:240px;font-weight:600}
+  .al-line{font-size:13px;line-height:1.25;margin:1px 0}
+  .bell.none{color:var(--muted)}
+  svg.sp{display:block;margin-left:auto}
+  details.guide{margin:10px 12px calc(20px + env(safe-area-inset-bottom));background:var(--card);border:2px solid var(--strong);border-radius:10px;padding:8px 12px}
+  details.guide summary{font-weight:700;cursor:pointer}
+  details.guide dl{margin:8px 0 0;font-size:13.5px}details.guide dt{font-weight:750;margin-top:6px}details.guide dd{margin:0;color:var(--muted)}
+  td.txt{white-space:normal;min-width:0;max-width:340px;line-height:1.3}
+  td.na{color:var(--muted);text-align:center}
+  .warnl{color:var(--warn);font-size:12px;font-weight:700;white-space:normal;line-height:1.25;margin-top:3px}
+  td.tp{white-space:normal;min-width:96px;max-width:130px}
+  .tipo{font-weight:850;font-size:14px;color:var(--accent)}
+  td.isin{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:13px}
+  td.den{white-space:normal;min-width:210px;max-width:260px;font-weight:600;font-size:13px;line-height:1.25}
+  .big{font-size:16px}
+  .miss{color:var(--warn);font-size:12px;font-weight:700;white-space:normal;min-width:150px}
+  td.alcell{min-width:150px}
+  input.alin{width:104px;min-height:36px;text-align:center;font-weight:800;font-size:15px;border:2px solid var(--strong);padding:2px 8px}
+  .mini-b{min-height:30px;padding:2px 8px;font-size:12px;margin-top:3px;border-width:1px}
+  .h3{font-size:15px;margin:14px 0 4px}
+  ul.notes{margin:4px 0;padding-left:18px;font-size:13.5px}
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}.pgrid label small{font-weight:400}
+  details.params{border-top:1px solid var(--line);padding-top:6px}details.params summary{font-weight:700;cursor:pointer;font-size:13px}
+  .wrapE{overflow:auto;max-height:70dvh;border:3px solid var(--strong);border-radius:6px;background:var(--card)}
+  table.edt{border-collapse:separate;border-spacing:0;font-size:13px}
+  table.edt th,table.edt td{padding:4px 5px;border-bottom:1px solid var(--cl);border-right:1px solid var(--cl);white-space:nowrap}
+  table.edt thead th{position:sticky;top:0;z-index:3;background:var(--head);color:#fff;text-align:left;font-size:12px;border-right:1px solid #4a6573}
+  table.edt thead th.ro{background:#3a4a52}
+  table.edt td input,table.edt td select{min-height:34px;padding:2px 6px;width:100%;border:1px solid var(--strong)}
+  table.edt td.ro{background:#e0e4e2;color:#3a4a52;font-size:12.5px;white-space:normal;min-width:90px}
+  @media (prefers-color-scheme: dark){table.edt td.ro{background:#243139;color:#b5c7ce}}
+  table.edt td.act{white-space:nowrap}table.edt td.act button{min-height:32px;padding:0 7px;margin:0 1px;font-size:13px}
+  /* pannello dettaglio */
+  dialog{border:0;padding:0;width:min(580px,100%);max-width:100%;margin:auto auto 0;border-radius:16px 16px 0 0;background:var(--card);color:var(--ink);max-height:92dvh}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+  .sheet{padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+  .sheet h2{margin:0;font-size:18px}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin:10px 0;font-size:14px}
+  .kv div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}.kv span{color:var(--muted)}
+  form.al{display:flex;gap:8px;margin:12px 0 6px}form.al input{flex:1;min-width:0}form.al select{width:auto}
+  ul.alist{list-style:none;padding:0;margin:8px 0}
+  ul.alist li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+  ul.alist li>span{flex:1}
+  .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:200;max-width:90%}
+  /* procedura iniziale */
+  #wiz{position:fixed;inset:0;z-index:100;background:var(--bg);overflow:auto}
+  .wizbox{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom))}
+  .box{background:var(--card);border:2px solid var(--strong);border-radius:10px;padding:10px 12px;margin:10px 0}
+  .box summary{font-weight:700;cursor:pointer}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.btns button{flex:1;min-width:150px}
+  .warnbox{background:var(--yellow);color:#14232b;border-radius:8px;padding:8px 10px;font-weight:600;font-size:13.5px}
+  .okbox{background:color-mix(in srgb,var(--up) 18%,var(--card));border:1px solid var(--up);border-radius:8px;padding:8px 10px;font-size:13.5px}
+  .radios{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-size:14px}.radios label,.chk{display:flex;gap:6px;align-items:center}
+  .radios input,.chk input{width:auto;min-height:0}
+  table.mini{width:100%;font-size:13px;border:2px solid var(--strong)}table.mini td,table.mini th{padding:6px 8px;white-space:normal}
+  table.mini th{background:var(--head);color:#fff;text-align:left;position:static}
+  table.mini tr.grp td{position:static}
+  .rc{background:var(--card);border:2px solid var(--strong);border-radius:10px;padding:8px;margin:10px 0;display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+  .rc label{font-size:12px;font-weight:700;color:var(--muted);display:block}.rc label.full,.rc .rc-h{grid-column:1/-1}
+  .rc-h{display:flex;align-items:center;gap:8px}.rc-h b{flex:1}
+  .rc input[data-f=isin]{text-transform:uppercase;font-family:ui-monospace,Menlo,monospace;font-weight:700}
+  .rc.bad{border-color:var(--down)}
+  .errs{color:var(--down);font-weight:600;font-size:13.5px;margin:6px 0;padding-left:18px}
+  /* ---- colonne bloccate a sinistra: Tipo, ISIN, Denominazione ---- */
+  :root{--w1:108px;--w2:128px;--w3:250px}
+  .f1,.f2,.f3{position:sticky;text-align:left}
+  td.f1,td.f2,td.f3{background:var(--card);z-index:4}
+  thead th.f1,thead th.f2,thead th.f3{z-index:9;background:var(--head);color:#fff;text-align:left}
+  th.f0{position:sticky;left:0;z-index:9;text-align:center}
+  /* larghezze adattate al contenuto: le posizioni delle colonne bloccate sono misurate dal programma (--w1, --w2) */
+  .f1{left:0}
+  .f2{left:var(--w1)}
+  .f3{left:calc(var(--w1) + var(--w2));max-width:300px;border-right:3px solid var(--strong)}
+  thead th.f3{border-right:3px solid #fff}
+  td.tp.f1,td.den.f3{white-space:normal}
+  td.isin.f2{white-space:nowrap}
+  td.den.f3{min-width:170px}
+  @media (max-width:999px){
+    :root{--w1:96px}
+    td.f2,td.f3{position:static;max-width:none}
+    td.f3{min-width:170px;border-right:1px solid var(--cl)}
+    .f2,.f3{left:auto}th.f0{left:auto}
+    .f1{border-right:3px solid var(--strong)}thead th.f1{border-right:3px solid #fff}
+    thead th.f3{border-right:1px solid #9fb6c1}
+  }
+  .lnk{font-size:11.5px;white-space:normal;max-width:220px;line-height:1.4;margin-top:2px}
+  .lnk a,.box a{color:var(--accent);font-weight:600}
+  .prm{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .prmin{display:flex;flex-direction:column;gap:2px;align-items:flex-end}.prmin input{width:130px;text-align:center}
+  @media (max-width:560px){.prm{grid-template-columns:1fr}.prmin{align-items:flex-start}}
+  /* ---- celle senza significato per il titolo ---- */
+  td.nv{background:var(--orange)!important;color:#14232b!important;text-align:center;white-space:normal;min-width:0;max-width:190px;font-size:12px;font-weight:700;line-height:1.25}
+  .sw.o{background:var(--orange)}
+  /* ---- valori centrati in orizzontale e in verticale in tutte le celle della tabella dei risultati ---- */
+  #tbl th,#tbl td{text-align:center;vertical-align:middle}
+  #tbl tr.grp td{text-align:left}
+  .trend{display:block;margin:0 auto}
+  /* ---- cella selezionata con le frecce ---- */
+  td.cur{outline:3px solid var(--accent);outline-offset:-3px}
+  .wrap:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  /* ---- monitor da 24" (1920×1080): la tabella occupa tutto lo schermo ---- */
+  @media (min-width:1000px){
+    #app:not([hidden]){display:flex;flex-direction:column;height:calc(100dvh - 30px)}
+    #app>*{flex:none}
+    #app>.wrap{flex:1 1 auto;min-height:0;max-height:none;margin:0 8px 6px}
+    header{padding:6px 14px}
+    header .top{flex-wrap:nowrap}.top h1{font-size:19px;min-width:0}
+    .stamp{margin-top:2px}
+    .cards{grid-template-columns:repeat(4,1fr);padding:6px 8px 2px;gap:8px}
+    .card{padding:3px 10px}.card .v{font-size:19px;line-height:1.2}.card .n{line-height:1.2}
+    .tools{padding:2px 12px;gap:12px}
+    .legend{padding:0 12px 4px;font-size:12px}
+    details.guide{margin:0 8px 6px;padding:3px 10px}
+    details.guide[open]{max-height:38dvh;overflow:auto}
+  }
+  @media (min-width:1500px){
+    body{font-size:16px}
+    th,td{padding:7px 11px}
+    thead th{font-size:13.5px}
+    td.nv{font-size:12.5px}
+  }
+  /* ---- v6.7: grassetto in tutta la tabella, testi neri sulle celle colorate, denominazione più stretta ---- */
+  .legend{font-weight:700;color:var(--ink)}
+  .legend .cu{color:#16c15b}.legend .cd{color:#ff3b30}
+  .sw.k{background:var(--card)}.sw.r{background:#ff4d4d}
+  #tbl td,#tbl td *{font-weight:700}
+  #tbl td .small,#tbl td .tkr{color:var(--ink)}
+  #tbl td.gr,#tbl td.gr *,#tbl td.hl,#tbl td.hl *,#tbl td.nv,#tbl td.nv *{color:#000!important}
+  #tbl td.hl .up{color:#0a5c37!important}#tbl td.hl .down{color:#9b2216!important}
+  td.rd{background:#ff4d4d!important;color:#000!important;box-shadow:inset 0 0 0 1px rgba(150,0,0,.55)}
+  #tbl td.rd,#tbl td.rd *{color:#000!important}
+  td.edc{min-width:100px}
+  input.ed{width:92px;min-height:34px;text-align:center;font-weight:800;border:2px solid var(--strong);padding:2px 6px}
+  input.ed.edw{width:128px}
+  .unit{font-weight:700;margin-left:3px}
+  .f3{max-width:180px}
+  td.den.f3,th.f3{width:180px;min-width:150px;max-width:180px}
+  td.den.f3{white-space:normal;overflow-wrap:anywhere}
+  /* ---- link a Netlify (richiesto dal programma Open Source) ---- */
+  #nlfy{display:block;text-align:center;padding:6px 8px;font-size:12px;line-height:18px;height:30px;color:var(--muted);background:var(--bg)}
+  #nlfy a{color:var(--accent);font-weight:700;text-decoration:underline}
+</style>
+</head>
+<body>
+
+<div id="wiz" hidden></div>
+
+<div id="app" hidden>
+<header>
+  <div class="top">
+    <h1>Borsa Monitor <span class="ver" title="Versione pubblicata: se non vedi v6.8 hai ancora il file vecchio">v6.8</span></h1>
+    <button id="btnInst">Titoli</button>
+    <button id="btnTg">Prova Telegram</button>
+    <button id="btnRef">Aggiorna</button>
+  </div>
+  <div class="stamp">
+    <span>Rilevazione: <b id="stamp">…</b></span>
+    <span id="every"></span>
+    <span id="mkt" class="pill closed">…</span>
+  </div>
+</header>
+<div id="banner" class="banner" hidden></div>
+<div class="cards" id="cards"></div>
+<div class="tools">
+  <label><input type="checkbox" id="onlyHl"> Mostra solo i titoli evidenziati</label>
+  <label title="Se attivo, gli avvisi automatici restano fissi finché non premi “Copia i target negli avvisi”"><input type="checkbox" id="lockT" checked> 🔒 Blocca i target</label>
+  <label title="Ogni quanti minuti il sito rilegge i prezzi da Borsa Italiana (numero intero)">⏱ Aggiorna ogni <input type="number" id="refMin" min="1" max="240" step="1" inputmode="numeric" value="5" style="width:78px;min-height:38px;text-align:right"> minuti</label><button id="btnRefMin">Salva intervallo</button>
+  <button id="btnPrm" title="Modifica a schermo le variabili facoltative: i valori inseriti qui prevalgono su quelli di Netlify">⚙ Parametri di calcolo</button>
+  <label title="Soglia valida per i titoli senza una soglia propria: la cella diventa gialla se il prezzo sale, rossa se scende, di più di questo importo rispetto alla rilevazione precedente (in euro, es. 0,10). Per ogni titolo puoi indicare una soglia diversa nella colonna Soglia variazione.">🟨🟥 Soglia predefinita (giallo se sale, rosso se scende di più di) <input type="text" id="hlDelta" inputmode="decimal" value="0,10" style="width:74px;min-height:38px;text-align:center"> €</label><button id="btnHl">Salva soglia</button>
+  <label title="Colore di sfondo delle celle che non hanno ricevuto aggiornamenti (i caratteri restano neri). Si salva su questo dispositivo.">🟩 Verde celle non aggiornate <input type="color" id="grColor" value="#83f52c" style="width:46px;height:34px;padding:0;min-height:0"></label><button id="btnGrReset" title="Ripristina il verde predefinito">↺</button>
+  <button id="btnSync">Copia i target negli avvisi</button>
+  <button id="btnCsv">Esporta CSV</button>
+  <button id="btnXlsx" title="Salva la tabella come file Excel (.xlsx), con gli stessi colori e le colonne bloccate">Esporta Excel (.xlsx)</button>
+</div>
+<div class="legend" id="legend"></div>
+<div class="wrap" id="tblwrap" tabindex="0" aria-label="Tabella dei titoli: usa le frecce della tastiera per spostarti tra le celle"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+<details class="guide">
+  <summary>Come leggere la tabella</summary>
+  <dl>
+    <dt>Tipo, ISIN, Denominazione</dt><dd>Che cos'è il titolo (BTP, BTP€i, OAT, BUND, OBBLIGAZIONE, ETF, AZIONE), il suo codice e la denominazione letta da Borsa Italiana.</dd>
+    <dt>Prezzo attuale</dt><dd>Ultimo prezzo letto da Borsa Italiana (ritardo di circa 15 minuti). Per i titoli obbligazionari è il prezzo “secco”, in % del valore nominale.</dd>
+    <dt>Prezzo reale</dt><dd>Quanto paghi davvero, escluse le commissioni bancarie. <b>ETF</b>: prezzo attuale (in lettera, se noto) + commissioni di ingresso in euro. <b>Titoli di Stato e obbligazioni</b>: prezzo secco + rateo (× coefficiente di indicizzazione per i BTP€i) + bollo fino a scadenza, con spread. Sotto la cifra vedi le singole voci.</dd>
+    <dt>Prezzo reale per rendimento (solo ETF)</dt><dd>Prezzo reale + costo di gestione annuo in euro dell'ETF (TER × prezzo). È il valore usato per il rendimento effettivo netto.</dd>
+    <dt>TER, Spese di ingresso, YTM (ETF)</dt><dd>Celle modificabili: se scrivi un valore, ha la precedenza su quello automatico. Il TER è confrontato tra Borsa Italiana, emittente, justETF ed extraETF: <b>✔</b> concordi; <b>⚠</b> discordanti con scelta per maggioranza (indicata nella cella); se non c'è maggioranza non viene inserito nulla e lo scrivi tu. Le spese di ingresso sono 0% perché sul mercato secondario il fondo non le addebita (non verificato sul KID di ogni ETF).</dd>
+    <dt>Soglia variazione (modificabile)</dt><dd>Per ogni titolo: <b>+0,10</b> = giallo se il prezzo sale di più di 0,10 €; <b>-0,5%</b> = rosso se scende di più dello 0,5% rispetto al prezzo precedente; <b>+0,10 -0,5%</b> = entrambe. Vuota = soglia predefinita (giallo se sale, rosso se scende).</dd>
+    <dt>Interesse effettivo annuo</dt><dd>Rendimento annuo a scadenza calcolato sul Prezzo reale, quindi già al netto di spread, bollo e costi. Sotto trovi la stima dopo le imposte. Per i BTP€i è reale (sopra l'inflazione). Per gli ETF usa il rendimento dell'emittente o quello che inserisci tu.</dd>
+    <dt>Prezzo target</dt><dd>Prezzo con tassi BCE +0,25% (titoli di stato, BTP€i, ETF obbligazionari) o con storno del 5% (ETF azionari). Per i BTP€i trovi anche il prezzo reale di acquisto con indicizzazione e rateo.</dd>
+    <dt>Prezzo alert</dt><dd>Soglia che fa partire il messaggio Telegram: parte dal Prezzo target e resta fissa (con 🔒 attivo). L'unica cella che puoi modificare nella tabella dei risultati.</dd>
+    <dt>Colori delle celle</dt><dd><b>Giallo</b>: il prezzo è salito oltre la soglia rispetto alla rilevazione precedente. <b>Rosso</b> (#ff4d4d): il prezzo è sceso oltre la soglia. <b>Verde</b>: la cella non ha ricevuto aggiornamenti e riporta l'ultimo valore ricevuto. <b>Arancione</b>: valore non significativo per quel titolo, perché la voce non esiste per quel tipo di strumento. Sulle celle colorate i caratteri sono neri in grassetto.</dd>
+    <dt>Sfondo nero (bianco con il tema chiaro)</dt><dd>Nelle celle dei dati indica un <b>valore in aggiornamento</b>: è cambiato rispetto alla rilevazione precedente oppure è la prima lettura disponibile, quindi non c'è ancora un confronto. I caratteri sono bianchi in grassetto. Se alla lettura successiva il valore resta uguale, la cella diventa verde.</dd>
+    <dt>Altre celle con sfondo nero o scuro</dt><dd><b>Intestazioni</b>: le due righe in alto e le colonne bloccate a sinistra (Tipo, ISIN, Denominazione) hanno sfondo nero e caratteri bianchi e restano sempre visibili durante lo scorrimento. <b>Fasce dei gruppi</b> (es. «Titoli di Stato»): sfondo blu scuro con nome del gruppo, importo e peso sul portafoglio. <b>Riquadri in alto</b>: sfondo scuro con portafoglio, variazione stimata, titoli evidenziati e avvisi attivi.</dd>
+    <dt>Andamento (grafico)</dt><dd>Un punto per ogni rilevazione di oggi, gli stessi valori delle colonne orarie: si aggiorna a ogni lettura, secondo l'intervallo impostato in "Aggiorna ogni… minuti". Ogni tratto è <b style="color:#16c15b">verde</b> se il prezzo sale rispetto alla rilevazione precedente, <b style="color:#ff3b30">rosso</b> se scende, grigio se resta uguale; a sinistra massimo e minimo; passando sul punto vedi ora e prezzo.</dd>
+    <dt>Prezzi rilevati oggi</dt><dd>Una colonna per ogni rilevazione della giornata, in fondo alla tabella. A mezzanotte vengono cancellate e il giorno dopo lo spazio si riempie con le nuove rilevazioni.</dd>
+    <dt>Importo e Peso</dt><dd>Quanto hai in portafoglio nel titolo e la sua quota sul totale.</dd>
+    <dt>Δ prec., Var %, Var. € stima</dt><dd>Differenza rispetto alla rilevazione precedente, variazione sul giorno precedente (Borsa Italiana) e stima del guadagno o perdita di oggi sull'importo.</dd>
+    <dt>N. contratti e Controvalore</dt><dd>Quante operazioni sono state concluse oggi e il loro valore in euro (per le obbligazioni è una stima: volume nominale × prezzo).</dd>
+    <dt>Altri dati</dt><dd>Tutte le altre voci presenti nella scheda del titolo su Borsa Italiana (le colonne uguali sono state eliminate).</dd>
+  </dl>
+</details>
+<dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const eur = (n) => n.toLocaleString("it-IT", { maximumFractionDigits: 0 }) + " €";
+const fmt = (n) => n.toLocaleString("it-IT", { maximumFractionDigits: 4 });
+const sgn = (n, d = 2) => (n > 0 ? "+" : "") + n.toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d });
+const ISIN_OK = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
+const KINDS = [["etf", "ETF / ETC"], ["btp", "BTP / titolo di stato a tasso fisso"], ["btpi", "BTP€i / titolo indicizzato all'inflazione"], ["bond", "Obbligazione (altra)"], ["stock", "Azione"]];
+const NUMF = ["coupon", "indexRatio", "ter", "entry", "duration", "ytm", "bollo", "spread"];
+const PARAMS = ["coupon", "maturity", "freq", "indexRatio", "ter", "entry", "duration", "ytm", "etfClass", "url", "issuerUrl", "taxRate", "bollo", "spread", "varRule"];
+const ORDER = { btp: 0, btpi: 1, bond: 2, etf: 3, stock: 4 }; // prima i titoli di Stato (BTP, BTP€i, OAT, BUND, BONOS…), poi obbligazioni, ETF, azioni
+const px = (n, d = 3) => n.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: d });
+const pc = (n) => n.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+const kindLabel = (k) => (KINDS.find((x) => x[0] === k) || [, k])[1];
+const PIN = [
+  ["Ultimo", /^ultimo (contratto|prezzo)|^ultimo$/i],
+  ["Var %", /^var/i],
+  ["N. contratti", /contratti/i],
+  ["Controvalore", /controvalore/i],
+];
+const pick = (f, re) => { const k = Object.keys(f || {}).find((k) => re.test(k)); return k ? [k, f[k]] : [null, ""]; };
+const signCls = (v) => (/^\s*-/.test(v || "") ? "down" : /[1-9]/.test(v || "") ? "up" : "");
+const tfmt = (iso, withDate) => new Date(iso).toLocaleString("it-IT", { timeZone: "Europe/Rome", ...(withDate ? { day: "2-digit", month: "2-digit" } : {}), hour: "2-digit", minute: "2-digit", ...(withDate ? {} : { second: "2-digit" }) });
+
+let AUTO = {};
+let KEY = localStorage.getItem("appkey") || "";
+let SAVED = [], D = null, openId = null, draft = [], appStarted = false, onlyHl = false, TABLE_ROWS = [];
+
+async function api(path, opt = {}) {
+  const r = await fetch("/api/" + path, { ...opt, headers: { "content-type": "application/json", "x-app-key": KEY } });
+  if (r.status === 401) {
+    const k = prompt("Chiave di accesso");
+    if (k === null) throw new Error("Chiave necessaria");
+    KEY = k; localStorage.setItem("appkey", k);
+    return api(path, opt);
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Errore " + r.status);
+  return j;
+}
+function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 3500); }
+
+/* ================= PROCEDURA INIZIALE ================= */
+function wizShow(html) {
+  $("#app").hidden = true; const w = $("#wiz"); w.hidden = false;
+  w.innerHTML = `<div class="wizbox">${html}</div>`; w.scrollTop = 0;
+}
+function listTable(list) {
+  let h = `<table class="mini"><thead><tr><th>ISIN</th><th>Ticker</th><th>Denominazione</th><th style="text-align:right">Importo</th></tr></thead><tbody>`, g = "";
+  for (const i of list) {
+    if (i.group !== g) { g = i.group; const t = list.filter((x) => x.group === g).reduce((s, x) => s + (+x.amount || 0), 0); h += `<tr class="grp"><td colspan="4">${esc(g)} · ${eur(t)}</td></tr>`; }
+    h += `<tr><td class="isin">${esc(i.isin) || "<span class='down'>mancante</span>"}</td><td><b>${esc(i.ticker)}</b></td><td>${esc(i.name)}</td><td class="num">${eur(+i.amount || 0)}</td></tr>`;
+  }
+  return h + `</tbody></table>`;
+}
+const totalOf = (l) => l.reduce((s, x) => s + (+x.amount || 0), 0);
+
+function wizStep1() {
+  const miss = SAVED.filter((i) => !i.isin);
+  wizShow(`<h1>Confermi i titoli della tabella?</h1>
+    <p class="sub">Sono ${SAVED.length} titoli, per un totale di <b>${eur(totalOf(SAVED))}</b>.</p>
+    ${listTable(SAVED)}
+    ${miss.length ? `<p class="warnbox">⚠️ ISIN mancante per: ${miss.map((i) => esc(i.ticker)).join(", ")}. Senza ISIN il prezzo non si può leggere: scegli “No” per completarlo.</p>` : ""}
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="skip"> Non chiedermelo più all'apertura (potrai sempre modificare dal tasto “Titoli”)</label>
+    <div class="btns"><button class="primary" id="w1yes">Sì, confermo</button><button id="w1no">No, voglio modificarli</button></div>`);
+}
+
+function wizStep2() {
+  draft = SAVED.map((x) => ({ ...x }));
+  wizShow(`<h1>Modifica i titoli</h1>
+    <p class="sub">Tutte le celle bianche sono modificabili. Con <b>＋↑</b> e <b>＋↓</b> inserisci una riga sopra o sotto quella scelta, con <b>↑</b> e <b>↓</b> la sposti, con <b>✕</b> la elimini. Le celle grigie mostrano i dati letti da internet e non si possono modificare.</p>
+    <details class="box"><summary>Come completare TER, rendimento (YTM) e duration degli ETF</summary>
+      <ul class="notes" style="margin-top:8px">
+        <li><b>TER</b>: letto da Borsa Italiana ("Commissioni totali annue"), dall'emittente, da justETF e da extraETF e <b>confrontato</b>: se le fonti concordano il valore è certo; se una sola è diversa si sceglie quello confermato da più fonti e lo si segnala; se sono discordanti senza maggioranza <b>non viene inserito nulla</b> e lo scrivi tu.</li>
+        <li><b>Soglia variazione</b>: per ogni titolo puoi indicare <b>+0,10</b> (giallo se il prezzo sale di più di 0,10 €), <b>-0,5%</b> (rosso se scende di più dello 0,5% rispetto al prezzo precedente) o entrambe (<b>+0,10 -0,5%</b>). Vuota = soglia predefinita.</li>
+        <li><b>YTM e duration</b>: non sono su Borsa Italiana ma sul sito dell'emittente. Si leggono in automatico dalle pagine iShares per <b>IEAC, IBGS, SEGA, IBCI e IBCX</b>. Per altri ETF incolla l'indirizzo della pagina del fondo nella colonna <b>URL emittente</b>, oppure scrivi i valori nelle colonne <b>YTM %</b> e <b>Duration</b>.</li>
+        <li><b>Morningstar</b> richiede un codice interno e carica i dati con programmi che non si possono leggere in automatico: usa il link "Morningstar" accanto all'ISIN per consultarlo.</li>
+        <li>Ogni riga ha i link di ricerca costruiti con l'ISIN: <b>Borsa It.</b>, <b>justETF</b>, <b>extraETF</b>, <b>Morningstar</b> ed <b>Emittente</b> (ricerca della scheda del fondo).</li>
+        <li>Siti utili: <a href="https://www.borsaitaliana.it/" target="_blank" rel="noopener">Borsa Italiana</a> · <a href="https://www.justetf.com/it/" target="_blank" rel="noopener">justETF</a> · <a href="https://extraetf.com/it" target="_blank" rel="noopener">extraETF</a> · <a href="https://www.morningstar.it/" target="_blank" rel="noopener">Morningstar</a> · <a href="https://www.ishares.com/" target="_blank" rel="noopener">iShares</a> · <a href="https://www.vanguard.co.uk/" target="_blank" rel="noopener">Vanguard</a> · <a href="https://etf.dws.com/" target="_blank" rel="noopener">Xtrackers</a> · <a href="https://www.amundietf.it/" target="_blank" rel="noopener">Amundi ETF</a></li>
+      </ul>
+    </details>
+    <details class="box"><summary>Incolla una tabella da un altro programma</summary>
+      <p class="sub" style="margin-top:8px">Copia le righe da Excel, Fogli Google, Word o un file CSV e incollale qui. Riconosco ISIN, ticker, denominazione, gruppo e importo, anche nel formato “Componente / Strumenti (ISIN) / Importo”.</p>
+      <textarea id="paste" rows="6" placeholder="Esempio:&#10;IE00BK5BQT80&#9;VWCE&#9;Vanguard FTSE All-World&#9;Azionario globale&#9;10.000"></textarea>
+      <div class="radios"><label><input type="radio" name="pm" value="replace" checked> Sostituisci tutta la tabella</label><label><input type="radio" name="pm" value="append"> Aggiungi a quella esistente</label></div>
+      <button class="primary" id="doPaste">Leggi la tabella incollata</button>
+      <div id="pasteMsg" class="small" style="margin-top:6px"></div>
+    </details>
+    <datalist id="grps"></datalist>
+    <div class="btns" style="margin:8px 0"><button id="addRow">＋ Aggiungi una riga in fondo</button><button id="sortKind">Ordina per tipo (prima i titoli di Stato)</button></div>
+    <div class="wrapE"><table class="edt" id="edt"></table></div>
+    <div class="btns"><button class="primary" id="w2next">Avanti: controlla il riepilogo</button><button id="w2back">Annulla</button></div>`);
+  drawRows();
+}
+// link rapidi per cercare TER, rendimento (YTM) e duration del titolo, costruiti con l'ISIN
+function quickLinks(x) {
+  if (!ISIN_OK.test(x.isin || "")) return `<div class="lnk">inserisci l'ISIN per i link di ricerca</div>`;
+  const I = x.isin, a = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  const bi = x.kind === "etf" ? `https://www.borsaitaliana.it/borsa/etf/scheda/${I}.html?lang=it` : x.kind === "stock" ? `https://www.borsaitaliana.it/borsa/azioni/scheda/${I}.html?lang=it` : `https://www.borsaitaliana.it/borsa/obbligazioni/mot/btp/scheda/${I}.html?lang=it`;
+  const out = [a(bi, "Borsa It.")];
+  if (x.kind === "etf") out.push(a(`https://www.justetf.com/it/etf-profile.html?isin=${I}`, "justETF"), a(`https://extraetf.com/it/etf-profile/${I}`, "extraETF"), a(`https://www.morningstar.it/it/funds/SecuritySearchResults.aspx?search=${I}`, "Morningstar"), a(`https://www.google.com/search?q=${encodeURIComponent(I + " ETF yield to maturity effective duration")}`, "Emittente"));
+  return `<div class="lnk">${out.join(" · ")}</div>`;
+}
+const nf = (v, d = 2) => (v == null || v === "" ? "—" : typeof v === "number" ? esc(v.toLocaleString("it-IT", { maximumFractionDigits: d })) : esc(v));
+function drawRows() {
+  $("#grps").innerHTML = [...new Set(draft.map((d) => d.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("");
+  const T = (f, x, w, extra = "") => `<td><input data-f="${f}" value="${esc(x[f])}" style="min-width:${w}px" ${extra}></td>`;
+  const N = (f, x) => `<td><input data-f="${f}" inputmode="decimal" value="${x[f] ?? ""}" style="min-width:84px"></td>`;
+  const head = `<thead><tr><th>#</th><th>Azioni</th><th>Tipo</th><th>ISIN</th><th>Ticker</th><th>Denominazione</th><th>Gruppo</th><th>Importo €</th>
+    <th title="Vuota = soglia predefinita. Esempi: +0,10 (giallo se sale di più di 0,10 €) · -0,5% (rosso se scende di più dello 0,5% rispetto al prezzo precedente) · +0,10 -0,5% (entrambe)">Soglia variazione</th><th>Cedola %</th><th>Scadenza</th><th>Cedole/anno</th><th>Coeff. indic.</th><th>TER %</th><th>Spese ingresso %</th><th>Bollo %</th><th>Spread %</th><th>Duration</th><th>YTM %</th><th>Classe ETF</th><th>URL Borsa It.</th><th>URL emittente</th>
+    <th class="ro">Denominazione Borsa It.</th><th class="ro">TER</th><th class="ro">Duration</th><th class="ro">YTM</th><th class="ro">Cedola</th><th class="ro">Scadenza</th></tr></thead>`;
+  const body = draft.map((x, i) => {
+    const a = AUTO[x.id] || {};
+    return `<tr data-i="${i}"><td class="num">${i + 1}</td>
+      <td class="act"><button data-act="up" title="Sposta su">↑</button><button data-act="down" title="Sposta giù">↓</button><button data-act="insb" title="Inserisci una riga sopra">＋↑</button><button data-act="insa" title="Inserisci una riga sotto">＋↓</button><button data-act="rm" title="Elimina la riga">✕</button></td>
+      <td><select data-f="kind">${KINDS.map(([v, l]) => `<option value="${v}" ${x.kind === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
+      <td><input data-f="isin" value="${esc(x.isin)}" style="min-width:130px" maxlength="12" autocapitalize="characters">${quickLinks(x)}</td>${T("ticker", x, 90)}${T("name", x, 220)}${T("group", x, 160, 'list="grps"')}${N("amount", x)}
+      ${T("varRule", x, 120, 'placeholder="+0,10 -0,5%"')}${N("coupon", x)}<td><input type="date" data-f="maturity" value="${esc(x.maturity)}"></td>
+      <td><select data-f="freq"><option value="">auto</option>${[1, 2, 4].map((n) => `<option value="${n}" ${+x.freq === n ? "selected" : ""}>${n}</option>`).join("")}</select></td>
+      ${N("indexRatio", x)}${N("ter", x)}${N("entry", x)}${N("bollo", x)}${N("spread", x)}${N("duration", x)}${N("ytm", x)}
+      <td><select data-f="etfClass"><option value="">auto</option><option value="equity" ${x.etfClass === "equity" ? "selected" : ""}>azionario</option><option value="bond" ${x.etfClass === "bond" ? "selected" : ""}>obbligazionario</option></select></td>
+      ${T("url", x, 200, 'placeholder="https://www.borsaitaliana.it/..."')}${T("issuerUrl", x, 200, 'placeholder="https://… (iShares, Vanguard…)"')}
+      <td class="ro" title="letto da Borsa Italiana">${nf(a.fullName)}</td><td class="ro num" title="${esc(a.terSrc || "")}">${a.ter != null ? nf(a.ter) + "%" : "—"}</td>
+      <td class="ro num">${nf(a.duration)}</td><td class="ro num" title="${a.ytmReal ? "rendimento reale (ETF indicizzato all'inflazione)" : ""}">${a.ytm != null ? nf(a.ytm) + "%" + (a.ytmReal ? " reale" : "") : "—"}</td><td class="ro num">${a.coupon != null ? nf(a.coupon) + "%" : "—"}</td><td class="ro">${nf(a.maturity)}</td></tr>`;
+  }).join("");
+  $("#edt").innerHTML = head + `<tbody>${body}</tbody>`;
+}
+
+/* ---- lettura di una tabella incollata ---- */
+const ISIN_G = /\b[A-Z]{2}[A-Z0-9]{9}\d\b/g;
+const MONEY = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?\s*(?:€|eur\b)/i;
+const TICK = /\b[A-Z][A-Z0-9]{2,5}\b/g;
+const EXC = new Set(["ISIN", "EUR", "ETF", "ETC", "BTP", "CCT", "BOT", "CTZ", "UCITS"]);
+const toNum = (s) => { const n = parseFloat(String(s).replace(/[^\d,.\-]/g, "").replace(/\.(?=\d{3}\b)/g, "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
+const isinsIn = (s) => String(s).match(ISIN_G) || [];
+function guessKind(isin, name, group) {
+  const t = `${name} ${group}`;
+  if (/etf|etc\b|ucits|ishares|vanguard|amundi|xtrackers|spdr|lyxor/i.test(t)) return "etf";
+  if (/€\s?i\b|indicizz|inflaz|\bbtp\s?i\b/i.test(t) && /^(IT|FR|DE)/.test(isin)) return "btpi";
+  if (/^IT/.test(isin)) return /btp|cct|\bbot\b|ctz|stato|buono/i.test(t) ? "btp" : /obblig|bond/i.test(t) ? "bond" : "stock";
+  if (/^(FR|DE|ES|PT|NL|AT|BE)/.test(isin) && /oat|bund|bobl|schatz|treasury|stato|gov/i.test(t)) return "btp";
+  if (/obblig|bond|notes/i.test(t)) return "bond";
+  return "etf";
+}
+function parsePaste(text, known) {
+  const rows = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+    .map((l) => { const d = ["\t", "|", ";"].find((x) => l.includes(x)); return (d ? l.split(d) : [l]).map((c) => c.trim()); });
+  let map = null;
+  if (rows[0] && !isinsIn(rows[0].join(" ")).length && /isin|ticker|simbolo|denominazione|descrizione|gruppo|componente|importo|strumenti|nome/i.test(rows[0].join(" "))) {
+    map = {};
+    rows.shift().forEach((h, i) => {
+      const x = h.toLowerCase();
+      if (/isin|strument/.test(x)) map.isin ??= i;
+      else if (/ticker|simbolo|codice/.test(x)) map.ticker ??= i;
+      else if (/denominaz|descriz|nome/.test(x)) map.name ??= i;
+      else if (/gruppo|component|categoria|asset/.test(x)) map.group ??= i;
+      else if (/importo|controvalore|valore|ammontare|investit/.test(x)) map.amount ??= i;
+      else if (/tipo/.test(x)) map.kind ??= i;
+    });
+  }
+  const mk = ({ isin = "", ticker = "", name = "", group = "", amount = null, kind = "" }) => {
+    const kn = known.find((k) => (isin && k.isin === isin) || (ticker && k.ticker.toLowerCase() === ticker.toLowerCase()));
+    const I = isin || kn?.isin || "";
+    const G = group || kn?.group || "Altro", N = name || kn?.name || "";
+    const K = kind || kn?.kind || guessKind(I, N, G);
+    const P = {}; if (kn) PARAMS.forEach((k) => { if (kn[k] != null && kn[k] !== "") P[k] = kn[k]; });
+    return { ...P, id: kn?.id, isin: I, ticker: ticker || kn?.ticker || (I ? (K === "btp" || K === "btpi" ? "BTP " + I.slice(-4) : I) : ""), name: N, group: G, amount: amount ?? (kn?.amount || 0), kind: K };
+  };
+  const out = [];
+  for (const cells of rows) {
+    const nI = cells.map((c) => isinsIn(c).length);
+    let idx = map?.isin != null && cells[map.isin] != null ? map.isin : Math.max(...nI) > 0 ? nI.indexOf(Math.max(...nI)) : -1;
+    if (idx < 0) idx = cells.findIndex((c) => /;/.test(c) || (MONEY.test(c) && (c.match(TICK) || []).some((t) => !EXC.has(t))));
+    if (idx < 0) continue;
+    const cell = cells[idx];
+    const composite = /;/.test(cell) || isinsIn(cell).length > 1;
+    const others = cells.filter((_, i) => i !== idx);
+    const rowAmt = map?.amount != null ? toNum(cells[map.amount]) : (others.find((c) => MONEY.test(c)) ? toNum(others.find((c) => MONEY.test(c)).match(MONEY)[0]) : null);
+    const textCells = others.map((c, k) => ({ c, before: cells.indexOf(c) < idx })).filter(({ c }) => /[A-Za-zÀ-ù]/.test(c) && !MONEY.test(c) && !/^\s*[\d.,]+\s*%?\s*$/.test(c) && !isinsIn(c).length);
+    const items = [];
+    for (const p of cell.split(";").map((x) => x.trim()).filter(Boolean)) {
+      const is = isinsIn(p), am = p.match(MONEY);
+      const rest = p.replace(ISIN_G, " ").replace(MONEY, " ").replace(/ciascuno/gi, " ");
+      const tk = (rest.match(TICK) || []).find((t) => !EXC.has(t)) || "";
+      const nm = rest.replace(tk, " ").replace(/\b(e|ed)\b|[,()]/g, " ").replace(/\s+/g, " ").trim();
+      const amt = am ? toNum(am[0]) : rowAmt;
+      if (is.length) is.forEach((isin) => items.push({ isin, ticker: is.length === 1 ? tk : "", name: is.length === 1 ? nm : "", amount: amt }));
+      else if (tk) items.push({ ticker: tk, amount: amt });
+    }
+    if (!items.length) continue;
+    if (!composite && !map && items.length === 1) {
+      const it = items[0];
+      if (!it.ticker) { const t = textCells.findIndex(({ c }) => /^[A-Z0-9]{2,6}$/.test(c)); if (t >= 0) it.ticker = textCells.splice(t, 1)[0].c; }
+      if (textCells.length >= 2) { textCells.sort((a, b) => b.c.length - a.c.length); it.name ||= textCells[0].c; it.group = textCells[1].c; }
+      else if (textCells.length === 1) { if (textCells[0].before) it.group = textCells[0].c; else it.name ||= textCells[0].c; }
+    } else if (!map) {
+      const g = textCells[0]?.c; items.forEach((it) => (it.group = g || ""));
+    } else {
+      items.forEach((it) => {
+        if (map.ticker != null) it.ticker = cells[map.ticker] || it.ticker;
+        if (map.name != null) it.name = cells[map.name] || it.name;
+        if (map.group != null) it.group = cells[map.group] || "";
+        if (map.kind != null) { const k = cells[map.kind].toLowerCase(); it.kind = /btp|stato|obblig/.test(k) ? "btp" : /azion|stock/.test(k) ? "stock" : /etf|etc/.test(k) ? "etf" : ""; }
+      });
+    }
+    items.forEach((it) => out.push(mk(it)));
+  }
+  return out;
+}
+
+/* ---- riepilogo e conferma ---- */
+function checkList(list) {
+  const errs = [], seen = new Set();
+  list.forEach((x, n) => {
+    const r = `Riga ${n + 1} (${x.ticker || x.isin || "vuota"})`;
+    if (!ISIN_OK.test(x.isin || "")) errs.push(`${r}: ISIN mancante o non valido`);
+    if (!x.ticker) errs.push(`${r}: ticker mancante`);
+    if (!x.group) errs.push(`${r}: gruppo mancante`);
+    if (x.isin && seen.has(x.isin)) errs.push(`${r}: ISIN ripetuto`);
+    { const vr = parseVarRule(x.varRule); if (!vr.ok) errs.push(`${r}: soglia variazione ${vr.error}`); }
+    seen.add(x.isin);
+  });
+  return errs;
+}
+function wizStep3() {
+  const errs = checkList(draft);
+  const added = draft.filter((d) => !d.id);
+  const removed = SAVED.filter((s) => !draft.some((d) => d.id === s.id));
+  const changed = draft.filter((d) => { const s = SAVED.find((x) => x.id === d.id); return s && ["isin", "ticker", "name", "group", "amount", "kind", ...PARAMS].some((k) => String(s[k] ?? "") !== String(d[k] ?? "")); });
+  wizShow(`<h1>Controlla e conferma</h1>
+    <p class="sub">${draft.length} titoli · totale <b>${eur(totalOf(draft))}</b></p>
+    ${listTable(draft)}
+    <div class="box"><b>Modifiche rispetto a prima</b><br>
+      Aggiunti: <b>${added.length}</b>${added.length ? " (" + added.map((x) => esc(x.ticker)).join(", ") + ")" : ""}<br>
+      Modificati: <b>${changed.length}</b>${changed.length ? " (" + changed.map((x) => esc(x.ticker)).join(", ") + ")" : ""}<br>
+      Eliminati: <b>${removed.length}</b>${removed.length ? " (" + removed.map((x) => esc(x.ticker)).join(", ") + ") — saranno cancellati anche i loro avvisi" : ""}</div>
+    ${errs.length ? `<p class="warnbox">Correggi prima di confermare:</p><ul class="errs">${errs.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>` : `<p class="okbox">Tutto in ordine. Confermi questi titoli?</p>`}
+    <div class="btns"><button class="primary" id="w3ok" ${errs.length ? "disabled" : ""}>Conferma e vai avanti</button><button id="w3back">Torna a modificare</button></div>`);
+}
+
+$("#wiz").addEventListener("click", async (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  try {
+    if (t.id === "w1yes") { if ($("#skip").checked) localStorage.setItem("skipConfirm", "1"); return startApp(); }
+    if (t.id === "w1no") return wizStep2();
+    if (t.id === "w2back") return appStarted ? ($("#wiz").hidden = true, $("#app").hidden = false) : wizStep1();
+    if (t.id === "addRow") { draft.push({ isin: "", ticker: "", name: "", group: draft.at(-1)?.group || "", amount: 0, kind: draft.at(-1)?.kind || "etf" }); drawRows(); return $("#edt tbody").lastElementChild.scrollIntoView({ block: "center" }); }
+    if (t.id === "sortKind") { draft = draft.map((x, i) => [x, i]).sort((a, b) => (ORDER[a[0].kind] ?? 9) - (ORDER[b[0].kind] ?? 9) || a[1] - b[1]).map((p) => p[0]); return drawRows(); }
+    if (t.dataset.act) {
+      const i = +t.closest("tr").dataset.i, ref = draft[i], blank = () => ({ isin: "", ticker: "", name: "", group: ref.group || "", amount: 0, kind: ref.kind || "etf" });
+      if (t.dataset.act === "up" && i > 0) [draft[i - 1], draft[i]] = [draft[i], draft[i - 1]];
+      else if (t.dataset.act === "down" && i < draft.length - 1) [draft[i + 1], draft[i]] = [draft[i], draft[i + 1]];
+      else if (t.dataset.act === "insb") draft.splice(i, 0, blank());
+      else if (t.dataset.act === "insa") draft.splice(i + 1, 0, blank());
+      else if (t.dataset.act === "rm") draft.splice(i, 1);
+      return drawRows();
+    }
+    if (t.id === "doPaste") {
+      const parsed = parsePaste($("#paste").value, SAVED);
+      if (!parsed.length) { $("#pasteMsg").textContent = "Non ho riconosciuto nessun titolo: controlla che ci siano ISIN o ticker."; return; }
+      if (document.querySelector("input[name=pm]:checked").value === "replace") { draft = parsed; $("#pasteMsg").textContent = `Letti ${parsed.length} titoli: la tabella è stata sostituita. Controlla e correggi qui sotto.`; }
+      else {
+        let add = 0, dup = 0;
+        for (const p of parsed) {
+          const ex = draft.find((d) => (p.isin && d.isin === p.isin) || (!p.isin && p.ticker && d.ticker.toLowerCase() === p.ticker.toLowerCase()));
+          if (ex) { dup++; if (!ex.isin && p.isin) ex.isin = p.isin; } else { draft.push(p); add++; }
+        }
+        $("#pasteMsg").textContent = `Aggiunti ${add} titoli nuovi, ${dup} erano già presenti.`;
+      }
+      return drawRows();
+    }
+    if (t.id === "w2next") return wizStep3();
+    if (t.id === "w3back") { const d = draft; wizStep2(); draft = d; return drawRows(); }
+    if (t.id === "w3ok") {
+      t.disabled = true;
+      const r = await api("instruments/replace", { method: "POST", body: JSON.stringify({ instruments: draft }) });
+      SAVED = r.instruments; toast("Titoli confermati"); return startApp("force");
+    }
+  } catch (err) { toast(err.message); if (t.id === "w3ok") t.disabled = false; }
+});
+$("#wiz").addEventListener("input", (e) => {
+  const el = e.target, rc = el.closest("tr[data-i]"); if (!rc || !el.dataset.f) return;
+  const x = draft[+rc.dataset.i], f = el.dataset.f;
+  if (f === "amount") x[f] = toNum(el.value);
+  else if (NUMF.includes(f)) x[f] = el.value.trim() === "" ? null : toNum(el.value);
+  else if (f === "freq") x[f] = el.value === "" ? null : +el.value;
+  else if (f === "isin") x[f] = el.value.trim().toUpperCase();
+  else x[f] = el.value;
+});
+
+/* ================= CRUSCOTTO ================= */
+async function boot() {
+  try { const r = await api("instruments"); SAVED = r.instruments; AUTO = r.auto || {}; } catch (e) { return toast(e.message); }
+  if (localStorage.getItem("skipConfirm") === "1") return startApp();
+  wizStep1();
+}
+async function startApp(refresh) {
+  appStarted = true; $("#wiz").hidden = true; $("#app").hidden = false;
+  await load(refresh);
+}
+async function load(refresh = false) {
+  try { D = await api("data" + (refresh ? "?refresh=" + (refresh === true ? "1" : refresh) : "")); SAVED = D.instruments; render(); setPoll();
+    if (D.refreshError) toast("Aggiornamento non riuscito: " + D.refreshError); }
+  catch (e) { toast(e.message); }
+}
+
+function spark(pts, w = 84, h = 28) {
+  if (!pts || pts.length < 2) return `<span class="small">–</span>`;
+  const ys = pts.map((p) => p[1]), mn = Math.min(...ys), mx = Math.max(...ys), r = mx - mn || 1;
+  const d = ys.map((y, i) => `${(i / (ys.length - 1) * (w - 2) + 1).toFixed(1)},${(h - 2 - ((y - mn) / r) * (h - 4)).toFixed(1)}`).join(" ");
+  const c = ys.at(-1) >= ys[0] ? "var(--up)" : "var(--down)";
+  return `<svg class="sp" width="${w}" height="${h}" role="img" aria-label="andamento intraday"><polyline points="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+
+// Soglia di variazione per titolo: "+0,10" (sale di almeno 0,10 €), "-0,5%" (scende di almeno lo 0,5% rispetto al prezzo precedente), "+0,10 -0,5%" (entrambe); senza segno vale in entrambe le direzioni
+function parseVarRule(text) {
+  const t = String(text ?? "").trim();
+  if (!t) return { ok: true, empty: true, up: null, down: null };
+  const out = { ok: true, empty: false, up: null, down: null };
+  for (const tok of t.split(/[\s;]+/).filter(Boolean)) {
+    const m = tok.match(/^([+\-−])?(\d+(?:[.,]\d+)?)(%|€)?$/);
+    if (!m) return { ok: false, error: `“${tok}” non valido: scrivi ad esempio +0,10 (euro) oppure -0,5% (percentuale)` };
+    const v = parseFloat(m[2].replace(",", "."));
+    if (!(v > 0) || v > 1000) return { ok: false, error: `“${tok}”: il valore deve essere maggiore di 0 e fino a 1000` };
+    const rule = { type: m[3] === "%" ? "pct" : "abs", value: v };
+    for (const d of m[1] === "+" ? ["up"] : m[1] ? ["down"] : ["up", "down"]) {
+      if (out[d]) return { ok: false, error: `soglia ${d === "up" ? "di aumento (+)" : "di calo (-)"} indicata due volte` };
+      out[d] = rule;
+    }
+  }
+  return out;
+}
+// "up" = aumento oltre la soglia (giallo), "down" = calo oltre la soglia (rosso); senza soglia del titolo vale quella predefinita in entrambe le direzioni
+function varState(rule, TH, delta, prevPrice) {
+  if (delta == null || delta === 0) return null;
+  const r = rule && rule.ok && !rule.empty ? rule : { up: { type: "abs", value: TH }, down: { type: "abs", value: TH } };
+  const pct = prevPrice ? (Math.abs(delta) / prevPrice) * 100 : null;
+  const hit = (c) => c && (c.type === "abs" ? Math.abs(delta) > c.value + 1e-9 : pct != null && pct > c.value + 1e-9);
+  return delta > 0 ? (hit(r.up) ? "up" : null) : hit(r.down) ? "down" : null;
+}
+const ruleText = (rule, TH) => {
+  const f = (c) => (c.type === "pct" ? c.value.toLocaleString("it-IT") + "%" : c.value.toLocaleString("it-IT") + " €");
+  if (!rule || !rule.ok || rule.empty) return `predefinita: giallo se sale, rosso se scende di più di ${TH.toLocaleString("it-IT")} €`;
+  return [rule.up ? `giallo se sale di più di ${f(rule.up)}` : null, rule.down ? `rosso se scende di più di ${f(rule.down)}` : null].filter(Boolean).join(" · ");
+};
+function realNote(c) {
+  if (!c.parts?.length) return "";
+  const p = c.parts.map(([l, v], i) => (i === 0 ? `${l} ${px(v)}` : v > 0.0005 ? `+ ${l} ${px(v)}` : null)).filter(Boolean).join(" ");
+  return c.ratio && c.ratio !== 1 ? `(${p}) × coeff. ${px(c.ratio, 4)}` : p;
+}
+// colonne con lo stesso titolo, vuote o con gli stessi identici valori di un'altra colonna vengono eliminate
+function dedupeCols(extra, rows) {
+  const norm = (k) => k.toLowerCase().replace(/[^a-z0-9à-ù]/g, "");
+  const seenL = new Set(), seenV = new Set(), out = [];
+  for (const k of extra) {
+    const nk = norm(k); if (seenL.has(nk)) continue;
+    const vec = rows.map((r) => String(r.f[k] ?? "")).join("¦");
+    if (!vec.replace(/¦/g, "").trim() || seenV.has(vec)) continue;
+    seenL.add(nk); seenV.add(vec); out.push(k);
+  }
+  return out;
+}
+const hhmm = (iso) => new Date(iso).toLocaleTimeString("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" });
+// grafico dell'andamento: un punto per ogni rilevazione di oggi (gli stessi valori delle colonne orarie); si aggiorna a ogni nuova rilevazione
+const T_UP = "#16c15b", T_DOWN = "#ff3b30", T_FLAT = "#9aa9b0"; // tratti del grafico: in rialzo, in calo, invariati
+const segCol = (a, b) => (b > a ? T_UP : b < a ? T_DOWN : T_FLAT);
+function trend(points) {
+  const n = points.length;
+  if (n < 2) return `<span class="small">in attesa di almeno 2 rilevazioni</span>`;
+  const f = (v) => v.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  const W = Math.max(190, Math.min(420, 60 + n * 5)), H = 60, L = 52, R = 8, T = 10, B = 10;
+  const ys = points.map((p) => p[1]), mn = Math.min(...ys), mx = Math.max(...ys), rg = mx - mn || 1;
+  const X = (i) => L + (i / (n - 1)) * (W - L - R), Y = (y) => T + (1 - (y - mn) / rg) * (H - T - B);
+  // ogni tratto ha il colore della sua direzione: verde se il prezzo sale, rosso se scende, grigio se resta uguale
+  const segs = points.slice(1).map((p, i) => `<line x1="${X(i).toFixed(1)}" y1="${Y(ys[i]).toFixed(1)}" x2="${X(i + 1).toFixed(1)}" y2="${Y(p[1]).toFixed(1)}" style="stroke:${segCol(ys[i], p[1])};stroke-width:2.8;stroke-linecap:round"/>`).join("");
+  const dots = points.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${i === n - 1 ? 3.6 : 2}" style="fill:${i === 0 ? T_FLAT : segCol(ys[i - 1], p[1])}"><title>${p[0]} · ${f(p[1])}</title></circle>`).join("");
+  return `<svg class="trend" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento dei prezzi rilevati oggi">
+    <line x1="${L}" x2="${W - R}" y1="${T}" y2="${T}" style="stroke:var(--line)"/><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" style="stroke:var(--line)"/>
+    <text x="3" y="${T + 3}" style="font-size:10px;font-weight:700;fill:currentColor">${f(mx)}</text><text x="3" y="${H - B + 3}" style="font-size:10px;font-weight:700;fill:currentColor">${f(mn)}</text>
+    ${segs}${dots}</svg>`;
+}
+// le colonne bloccate hanno la larghezza del loro contenuto: se ne misura la larghezza per posizionare quelle successive
+function fitFrozen() {
+  const t = $("#tbl"); if (!t || !t.querySelector) return;
+  const a = t.querySelector("thead tr:nth-child(2) th.f1"), b = t.querySelector("thead tr:nth-child(2) th.f2");
+  if (!a || !b) return;
+  t.style.setProperty("--w1", a.getBoundingClientRect().width + "px");
+  t.style.setProperty("--w2", b.getBoundingClientRect().width + "px");
+}
+window.addEventListener("resize", fitFrozen);
+const p4 = (n) => n.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+
+function render() {
+  const { instruments, latest, series, alerts, calc } = D, q = latest.quotes, prev = latest.prev || {}, pf = latest.prevFields || {}, TH = D.threshold || 0.04;
+  AUTO = Object.fromEntries(instruments.map((i) => [i.id, { fullName: q[i.id]?.fullName, ...(calc[i.id]?.auto || {}) }]));
+  const used = new Set(), extra0 = [];
+  for (const i of instruments) { const f = q[i.id]?.fields || {}; PIN.forEach(([, re]) => { const [k] = pick(f, re); if (k) used.add(k); }); }
+  for (const i of instruments) for (const k of Object.keys(q[i.id]?.fields || {})) if (!used.has(k) && !extra0.includes(k)) extra0.push(k);
+
+  const rows = instruments.map((i) => {
+    const d = q[i.id] || {}, f = d.fields || {}, c = calc[i.id] || {};
+    const delta = d.last != null && prev[i.id] != null ? d.last - prev[i.id] : null;
+    const rule = parseVarRule(i.varRule), st = varState(rule, TH, delta, prev[i.id]);
+    const hl = st === "up", rd = st === "down";
+    const est = d.pct != null ? (i.amount * d.pct) / 100 : null;
+    const keys = PIN.map(([, re]) => pick(f, re)[0]);
+    return { i, d, f, c, delta, hl, rd, rule, est, keys, sys: alerts.find((a) => a.sys && a.id === i.id), other: alerts.filter((a) => !a.sys && a.id === i.id && a.active) };
+  });
+  TABLE_ROWS = rows;
+  const extra = dedupeCols(extra0, rows);
+  // le voci che Borsa Italiana pubblica solo per un'altra categoria di titoli (es. "Performance" degli ETF) non sono "n.d.": non sono previste
+  const grpOf = (k) => (k === "etf" ? "etf" : k === "stock" ? "stock" : "bond");
+  const keyGroups = {};
+  for (const r of rows) for (const [k, v] of Object.entries(r.f)) if (v !== "" && v != null) (keyGroups[k] ||= new Set()).add(grpOf(r.i.kind));
+  // prezzi rilevati nei diversi orari di OGGI: dalla mezzanotte si azzerano e si riempiono con le nuove rilevazioni
+  const times = [...new Set(Object.values(series).flatMap((a) => a.map((p) => p[0])))].sort();
+
+  $("#stamp").textContent = tfmt(latest.t);
+  const m = $("#mkt"); m.textContent = D.marketOpen ? "Mercato aperto" : "Mercato chiuso"; m.className = "pill " + (D.marketOpen ? "open" : "closed");
+  const ageMin = Math.round((Date.now() - new Date(latest.t)) / 60000);
+  const bn = $("#banner");
+  if (document.activeElement !== $("#hlDelta")) $("#hlDelta").value = TH.toLocaleString("it-IT", { maximumFractionDigits: 4 });
+  const N = D.refreshMinutes || 5;
+  $("#every").textContent = `· aggiornamento automatico ogni ${N} min`;
+  if (document.activeElement !== $("#refMin")) $("#refMin").value = N;
+  bn.hidden = !(D.marketOpen && ageMin > Math.max(15, 3 * N));
+  bn.textContent = `⚠️ Dati fermi da ${ageMin} minuti: premi “Aggiorna” o controlla il deploy su Netlify.`;
+  const nHl = rows.filter((r) => r.hl || r.rd).length, nAl = alerts.filter((a) => a.active).length;
+  const estRows = rows.filter((r) => r.est != null), estSum = estRows.reduce((s, r) => s + r.est, 0), estBase = estRows.reduce((s, r) => s + r.i.amount, 0);
+  const errN = rows.filter((r) => r.d.error).length;
+  $("#cards").innerHTML = `
+    <div class="card"><div class="k">Portafoglio</div><div class="v">${eur(D.total)}</div><div class="n">${instruments.length} titoli${errN ? ` · <b class="down">${errN} con errore</b>` : ""}</div></div>
+    <div class="card"><div class="k">Variazione stimata oggi</div><div class="v ${estSum >= 0 ? "up" : "down"}">${estRows.length ? sgn(estSum) + " €" : "–"}</div><div class="n">${estBase ? sgn(estSum / estBase * 100) + " % sugli importi" : "dati non disponibili"}</div></div>
+    <div class="card"><div class="k">Evidenziati (giallo/rosso)</div><div class="v">${nHl}</div><div class="n">oltre la soglia (predefinita ${TH.toLocaleString("it-IT")} €, o quella del titolo) dalle ${latest.prevT ? tfmt(latest.prevT, new Date(latest.prevT).toDateString() !== new Date(latest.t).toDateString()).replace(/:\d\d$/, "") : "—"}</div></div>
+    <div class="card"><div class="k">Avvisi Telegram attivi</div><div class="v">${nAl}</div><div class="n">${alerts.length - nAl ? alerts.length - nAl + " già scattati" : "modificabili nella colonna Prezzo alert"}</div></div>`;
+  const S = D.settings || {};
+  $("#legend").innerHTML = `<span><i class="sw y"></i>giallo: prezzo in aumento oltre la soglia</span><span><i class="sw r"></i>rosso: prezzo in calo oltre la soglia (predefinita ${TH.toLocaleString("it-IT")} €, modificabile per titolo)</span><span><i class="sw k"></i>sfondo nero (bianco con il tema chiaro): valore in aggiornamento</span><span><i class="sw g"></i>valore non aggiornato: è ancora l'ultimo ricevuto</span><span><i class="sw o"></i>valore non significativo per questo titolo</span><span>Grafico e variazioni: <b class="cu">verde</b> = in rialzo · <b class="cd">rosso</b> = in calo</span><span>Target: tassi BCE +${(S.shockPct ?? 0.25).toLocaleString("it-IT")}% · storno azionario ${S.equityDropPct ?? 5}% · bollo ${(S.bolloPct ?? 0.2).toLocaleString("it-IT")}% annuo</span><span>Dati con ritardo di circa 15 minuti</span><span>⌨ Frecce: ti sposti tra le celle · Home/Fine/Pag↑/Pag↓ · Invio: dettaglio · Esc: esci dalla casella alert</span>`;
+
+  const nT = times.length || 1;
+  const nCols = 3 + 6 + 3 + 2 + 4 + 2 + extra.length + 1 + nT;
+  $("#tbl thead").innerHTML = `<tr><th colspan="3" class="f0">Titolo</th><th colspan="6" class="sep">Prezzi, rendimento e avviso</th><th colspan="3" class="sep">Dati ETF per i calcoli (modificabili)</th><th colspan="2" class="sep">Posizione</th><th colspan="4" class="sep">Andamento di oggi</th><th colspan="2" class="sep">Scambi di oggi</th>${extra.length ? `<th colspan="${extra.length}" class="sep">Altri dati Borsa Italiana</th>` : ""}<th class="sep">Andamento</th><th colspan="${nT}" class="sep">Prezzi rilevati oggi (ora italiana)</th></tr>
+    <tr><th class="f1">Tipo</th><th class="f2">ISIN</th><th class="f3">Denominazione</th><th class="sep">Prezzo attuale</th><th>Prezzo reale</th><th>Prezzo reale per rendimento</th><th>Interesse effettivo annuo</th><th>Prezzo target</th><th>Prezzo alert (modificabile)</th><th class="sep">TER % annuo</th><th>Spese di ingresso %</th><th>YTM % (rendimento)</th><th class="sep">Importo</th><th>Peso</th><th class="sep">Δ prec.</th><th>Var %</th><th>Var. € stima</th><th>Soglia variazione (modificabile)</th><th class="sep">N. contratti</th><th>Controvalore</th>${extra.map((k, n) => `<th class="${n === 0 ? "sep" : ""}">${esc(k)}</th>`).join("")}<th class="sep">Grafico delle rilevazioni di oggi</th>${times.length ? times.map((t, n) => `<th class="${n === 0 ? "sep" : ""}">${hhmm(t)}</th>`).join("") : `<th class="sep">in attesa della prima rilevazione</th>`}</tr>`;
+
+  let html = "", grp = "";
+  for (const r of rows) {
+    if (onlyHl && !(r.hl || r.rd)) continue;
+    const { i, d, f, c, sys, keys, rule } = r;
+    if (i.group !== grp) {
+      grp = i.group;
+      const gi = instruments.filter((x) => x.group === grp), tot = gi.reduce((s, x) => s + x.amount, 0);
+      html += `<tr class="grp"><td colspan="${nCols}">${esc(grp)} · ${eur(tot)} · ${(tot / D.total * 100).toFixed(1).replace(".", ",")}% del portafoglio</td></tr>`;
+    }
+    const v = PIN.map(([, re]) => pick(f, re)[1]);
+    // verde = valore non aggiornato rispetto alla rilevazione precedente (resta l'ultimo ricevuto); giallo = prezzo variato oltre la soglia
+    const unch = (k) => k != null && pf[i.id] && k in pf[i.id] && String(pf[i.id][k]) === String(f[k]);
+    const same = r.delta === 0;
+    const G = (cond) => (cond ? " gr" : "");
+    const tip = esc([...(c.notes || [])].join(" "));
+    const miss = c.missing?.length ? `<div class="miss">manca: ${esc(c.missing.join(", "))}</div>` : "";
+    const yieldTxt = c.yieldGross != null
+      ? `<div class="b big">${pc(c.yieldGross)}${c.type?.includes("€i") ? " <span class='small'>reale</span>" : c.type === "ETF" ? " <span class='small'>netto</span>" : ""}</div>
+         ${c.yieldNet != null ? `<div class="small">dopo imposte ${pc(c.yieldNet)}</div>` : ""}
+         ${c.yieldNominal != null ? `<div class="small">≈ nominale ${pc(c.yieldNominal)}</div>` : ""}
+         ${c.borsaYield != null ? `<div class="small">Borsa It.: ${pc(c.borsaYield)}</div>` : ""}`
+      : c.klass === "equity" && !d.error ? null : `<span class="small">n.d.</span>${miss}`;
+    const targetTxt = c.target != null
+      ? `<div class="b big">${px(c.target)}</div>${c.targetReal != null ? `<div class="small">acquisto reale ${px(c.targetReal)}</div>` : ""}${d.last ? `<div class="small">${sgn((c.target / d.last - 1) * 100)}% dall'attuale</div>` : ""}`
+      : `<span class="small">n.d.</span>`;
+    const dist = sys && d.last != null ? sys.price - d.last : null;
+    const alertTxt = `<input class="alin" data-sys="${esc(i.id)}" inputmode="decimal" value="${sys ? px(sys.price) : ""}" placeholder="manuale" aria-label="Prezzo alert ${esc(i.ticker)}">
+      <div class="small">${sys ? `${sys.mode === "manual" ? "<b>manuale</b>" : (D.lockTargets !== false ? "auto · bloccato" : "auto = target")} · ${sys.active ? "attivo" : "<b>✓ scattato</b>"}` : "nessun avviso"}</div>
+      ${sys && sys.active && dist != null ? `<div class="small">mancano ${px(Math.abs(dist))} (${(Math.abs(dist) / d.last * 100).toFixed(1).replace(".", ",")}%)</div>` : ""}
+      ${sys && !sys.active ? `<button class="mini-b" data-re="${sys.aid}">Riattiva</button>` : ""}
+      ${c.target != null && (!sys || sys.mode === "manual" || Math.abs(sys.price - c.target) > 0.0006) ? `<button class="mini-b" data-auto="${esc(i.id)}" title="Copia il Prezzo target nell'alert">↻ target</button>` : ""}
+      ${r.other.length ? `<div class="small">+${r.other.length} altri avvisi</div>` : ""}`;
+    const NV = (sep) => `<td class="nv${sep ? " sep" : ""}">Valore non significativo per questo titolo</td>`;
+    const realYieldCell = i.kind !== "etf" ? NV(false)
+      : c.realYield != null
+        ? `<td class="num${G(same)}" title="${tip}"><div class="b big">${px(c.realYield)}</div><div class="small">${esc((c.partsYield || []).map(([l, v], n) => (n === 0 ? `${l} ${px(v)}` : `+ ${l} ${px(v)}`)).join(" "))}</div></td>`
+        : `<td class="num" title="${tip}"><span class="small">n.d.</span>${miss}</td>`;
+    const priceCells = d.error
+      ? `<td colspan="6" class="err sep">⚠️ ${esc(d.error)}</td>`
+      : `<td class="num last sep ${r.hl ? "hl" : r.rd ? "rd" : G(same)}">${esc(v[0]) || "n.d."}${c.baseSrc === "lettera" ? `<div class="small">lettera ${px(c.base)}</div>` : ""}</td>
+         <td class="num${G(same)}" title="${tip}">${c.real != null ? `<div class="b big">${px(c.real)}</div><div class="small">${esc(realNote(c))}</div>` : "n.d."}</td>
+         ${realYieldCell}
+         ${yieldTxt === null ? `<td class="nv">Valore non significativo per questo titolo</td>` : `<td class="num${G(same)}" title="${tip}">${yieldTxt}</td>`}
+         <td class="num${G(same)}" title="${tip}">${targetTxt}</td>
+         <td class="num alcell">${alertTxt}</td>`;
+    const ruleCell = `<td class="num edc"><input class="ed edw" data-ed="varRule" data-id="${esc(i.id)}" value="${esc(i.varRule || "")}" placeholder="+${TH.toLocaleString("it-IT")} -${TH.toLocaleString("it-IT")}" aria-label="Soglia variazione ${esc(i.ticker)}"><div class="small">${esc(ruleText(r.rule, TH))}</div></td>`;
+    // TER, spese di ingresso e rendimento (YTM): si possono scrivere a mano, hanno la precedenza sui dati automatici
+    const edCell = (field, sep) => {
+      const a = c.auto || {}, manual = i[field];
+      if ((field !== "ytm" && i.kind !== "etf") || (field === "ytm" && i.kind !== "etf" && i.kind !== "stock")) return NV(sep);
+      const auto = field === "ter" ? a.ter : field === "entry" ? a.entry : a.ytm, eff = manual ?? auto;
+      const st = manual != null ? "valore inserito da te" + (field === "ter" && a.terCheck && a.terCheck.status !== "confermato" ? " · fonti: " + a.terCheck.messaggio : "")
+        : field === "ter" ? (a.terCheck ? a.terCheck.messaggio : "non letto: scrivilo a mano")
+        : field === "entry" ? (a.entryCheck ? a.entryCheck.messaggio : "0%: nessuna commissione di ingresso del fondo sul mercato secondario")
+        : auto != null ? (a.ytmReal ? "rendimento reale dell'emittente" : "dato dell'emittente") : "non trovato: scrivi a mano il rendimento atteso";
+      const lab = { ter: "TER", entry: "Spese di ingresso", ytm: "YTM" }[field];
+      return `<td class="num edc${sep ? " sep" : ""}"><input class="ed" data-ed="${field}" data-id="${esc(i.id)}" inputmode="decimal" value="${eff != null ? String(eff).replace(".", ",") : ""}" placeholder="a mano" aria-label="${lab} ${esc(i.ticker)}"><span class="unit">%</span><div class="small">${esc(st)}</div></td>`;
+    };
+    const etfCells = edCell("ter", true) + edCell("entry", false) + edCell("ytm", false);
+    const moveCells = d.error
+      ? `<td colspan="3" class="sep small">non disponibile</td>${ruleCell}<td colspan="2" class="sep small">non disponibile</td>`
+      : `<td class="num b sep ${r.hl ? "hl" : r.rd ? "rd" : G(same)}">${r.delta == null ? "n.d." : `<span class="${r.delta > 0 ? "up" : r.delta < 0 ? "down" : ""}">${sgn(r.delta)}</span>`}</td>
+         <td class="num b ${signCls(v[1])}${G(unch(keys[1]))}">${esc(v[1]) || "n.d."}</td>
+         <td class="num ${r.est == null ? "" : r.est >= 0 ? "up" : "down"}${G(unch(keys[1]))}">${r.est == null ? "n.d." : sgn(r.est) + " €"}</td>
+         ${ruleCell}
+         <td class="num b sep${G(unch(keys[2]))}">${esc(v[2]) || "n.d."}</td><td class="num b${G(unch(keys[3]))}">${esc(v[3]) || "n.d."}</td>`;
+    // prezzi rilevati nei diversi orari (colonne finali)
+    const byT = Object.fromEntries((series[i.id] || []).map((p) => [p[0], p[1]]));
+    let pv = null;
+    const tCells = times.length
+      ? times.map((t, n) => {
+          const val = byT[t];
+          if (val == null) return `<td class="num ${n === 0 ? "sep" : ""}">–</td>`;
+          const stt = pv == null ? null : varState(rule, TH, val - pv, pv);
+          const cls = pv == null ? "" : stt === "up" ? " hl" : stt === "down" ? " rd" : val === pv ? " gr" : "";
+          pv = val;
+          return `<td class="num ${n === 0 ? "sep" : ""}${cls}">${p4(val)}</td>`;
+        }).join("")
+      : `<td class="num sep">–</td>`;
+    html += `<tr class="row" data-id="${esc(i.id)}">
+      <td class="tp f1"><div class="tipo">${esc(c.type || kindLabel(i.kind))}</div><div class="tkr"><b>${esc(i.ticker)}</b></div>${c.sub ? `<div class="small">${esc(c.sub)}</div>` : ""}${d.error ? `<div class="warnl">⚠ non letto: ${esc(d.error)}</div>` : d.stale ? `<div class="warnl">⚠ non aggiornato dalle ${hhmm(d.stale.since)}: ${esc(d.stale.error)}</div>` : ""}</td>
+      <td class="isin f2">${esc(i.isin) || "ISIN mancante"}</td>
+      <td class="den f3">${esc(d.fullName || i.name)}${d.fullName ? "" : ` <span class="small">(nome inserito da te)</span>`}</td>
+      ${priceCells}
+      ${etfCells}
+      <td class="num b sep">${eur(i.amount)}</td><td class="num">${(i.amount / D.total * 100).toFixed(1).replace(".", ",")}%</td>
+      ${moveCells}
+      ${extra.map((k, n) => {
+        const val = f[k], sep = n === 0 ? " sep" : "";
+        if (d.error) return `<td class="na${sep}">–</td>`;
+        if (val) return `<td class="${String(val).length > 16 ? "txt" : "num"}${sep}${G(unch(k))}">${esc(val)}</td>`;
+        if (!keyGroups[k]?.has(grpOf(i.kind))) return `<td class="nv${sep}">Valore non significativo per questo titolo</td>`;
+        return `<td class="num${sep}">n.d.</td>`;
+      }).join("")}
+      <td class="sep">${trend(times.map((t) => [hhmm(t), byT[t]]).filter((p) => p[1] != null))}</td>
+      ${tCells}</tr>`;
+  }
+  $("#tbl tbody").innerHTML = html || `<tr><td colspan="${nCols}" style="padding:20px">Nessun titolo evidenziato in questo momento.</td></tr>`;
+  fitFrozen();
+  requestAnimationFrame(fitFrozen);
+  applyCursor(false);
+  if (openId && $("#dlg").open) renderSheet(openId);
+}
+
+/* ==XLSX== esportazione in Excel (.xlsx) generata nel browser, senza librerie esterne */
+const xesc = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+const colName = (i) => { let n = "", k = i + 1; while (k > 0) { n = String.fromCharCode(65 + ((k - 1) % 26)) + n; k = Math.floor((k - 1) / 26); } return n; };
+let CRC_T = null;
+function crc32(b) {
+  if (!CRC_T) { CRC_T = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; } }
+  let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function zipStore(files) { // archivio ZIP senza compressione
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data), size = data.length;
+    const lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 0, true); lv.setUint16(10, 0, true); lv.setUint16(12, 0x0021, true);
+    lv.setUint32(14, crc, true); lv.setUint32(18, size, true); lv.setUint32(22, size, true); lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true); lh.set(name, 30);
+    const ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true); cv.setUint16(12, 0, true); cv.setUint16(14, 0x0021, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, size, true); cv.setUint32(24, size, true); cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true); ch.set(name, 46);
+    parts.push(lh, data); central.push(ch); offset += lh.length + size;
+  }
+  const cdSize = central.reduce((t, c) => t + c.length, 0), end = new Uint8Array(22), ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true); ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
+  const all = [...parts, ...central, end], out = new Uint8Array(all.reduce((t, c) => t + c.length, 0));
+  let p = 0; for (const c of all) { out.set(c, p); p += c.length; }
+  return out;
+}
+// stili: 0 dati, 1 intestazione, 2 giallo, 3 verde, 4 arancione, 5 gruppo, 6 testo a sinistra
+function sheetXml(sh) {
+  const rows = sh.rows.map((row, r) => `<row r="${r + 1}">${row.map((c, i) => {
+    const ref = colName(i) + (r + 1), st = c.s ?? 0;
+    if (c.v === undefined || c.v === null || c.v === "") return `<c r="${ref}" s="${st}"/>`;
+    if (typeof c.v === "number") return `<c r="${ref}" s="${st}"><v>${c.v}</v></c>`;
+    return `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xesc(c.v)}</t></is></c>`;
+  }).join("")}</row>`).join("");
+  const cols = (sh.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("");
+  const fz = sh.freeze ? `<pane xSplit="${sh.freeze.x}" ySplit="${sh.freeze.y}" topLeftCell="${colName(sh.freeze.x)}${sh.freeze.y + 1}" activePane="bottomRight" state="frozen"/>` : "";
+  const mg = (sh.merges || []).length ? `<mergeCells count="${sh.merges.length}">${sh.merges.map((m) => `<mergeCell ref="${colName(m.c1)}${m.r + 1}:${colName(m.c2)}${m.r + 1}"/>`).join("")}</mergeCells>` : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${fz}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols ? `<cols>${cols}</cols>` : ""}<sheetData>${rows}</sheetData>${mg}</worksheet>`;
+}
+function buildXlsx(sheets) {
+  const NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", RNS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const fill = (rgb) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${rgb}"/><bgColor indexed="64"/></patternFill></fill>`;
+  const side = (n) => `<${n} style="thin"><color rgb="FF6F8079"/></${n}>`;
+  const xf = (font, fillId, h) => `<xf numFmtId="0" fontId="${font}" fillId="${fillId}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center" wrapText="1"/></xf>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}"><fonts count="2"><font><b/><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill("FFE14D")}${fill("83F52C")}${fill("FFA94D")}${fill("14232B")}${fill("DCE6EE")}${fill("FF4D4D")}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${side("left")}${side("right")}${side("top")}${side("bottom")}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">${xf(0, 0, "center")}${xf(1, 5, "center")}${xf(0, 2, "center")}${xf(0, 3, "center")}${xf(0, 4, "center")}${xf(0, 6, "left")}${xf(0, 0, "left")}${xf(0, 7, "center")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const n = sheets.length, files = [
+    { name: "[Content_Types].xml", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>` },
+    { name: "_rels/.rels", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RNS}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name: "xl/workbook.xml", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${NS}" xmlns:r="${RNS}"><sheets>${sheets.map((sh, i) => `<sheet name="${xesc(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>` },
+    { name: "xl/_rels/workbook.xml.rels", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${RNS}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${n + 1}" Type="${RNS}/styles" Target="styles.xml"/></Relationships>` },
+    { name: "xl/styles.xml", text: styles },
+    ...sheets.map((sh, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, text: sheetXml(sh) })),
+  ];
+  return zipStore(files);
+}
+/* ==/XLSX== */
+
+// testo di una cella della tabella a video (ritorni a capo tra le righe, valori delle caselle, senza pulsanti e grafici)
+function cellText(node) {
+  let out = "";
+  const walk = (x) => {
+    if (x.nodeType === 3) { out += x.textContent.replace(/\s+/g, " "); return; }
+    if (x.nodeType !== 1) return;
+    const tag = String(x.tagName).toUpperCase();
+    if (tag === "SVG" || tag === "BUTTON" || tag === "SCRIPT") return;
+    if (tag === "INPUT") { out += x.value; return; }
+    if (tag === "BR") { out += "\n"; return; }
+    const block = tag === "DIV";
+    if (block && out && !out.endsWith("\n")) out += "\n";
+    for (const c of x.childNodes) walk(c);
+    if (block && !out.endsWith("\n")) out += "\n";
+  };
+  walk(node);
+  return out.split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
+}
+// la tabella a video diventa il foglio Excel: stessi colori, celle unite, intestazione e colonne bloccate
+function tableToRows() {
+  const rows = [], merges = [];
+  [...document.querySelectorAll("#tbl tr")].forEach((tr, r) => {
+    const grp = tr.classList.contains("grp"), row = [];
+    for (const td of tr.children) {
+      const isTh = String(td.tagName).toUpperCase() === "TH";
+      const style = isTh ? 1 : grp ? 5 : td.classList.contains("nv") ? 4 : td.classList.contains("rd") ? 7 : td.classList.contains("hl") ? 2 : td.classList.contains("gr") ? 3 : 0;
+      const svg = td.querySelector && td.querySelector("svg.trend");
+      let v;
+      if (svg) { const t = [...svg.querySelectorAll("circle title")].map((x) => x.textContent); v = t.length ? `da ${t[0]} a ${t.at(-1)} (${t.length} rilevazioni)` : ""; }
+      else v = cellText(td);
+      if (!isTh && !grp && /^[+-]?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(v)) v = parseFloat(v.replace(/\./g, "").replace(",", "."));
+      const span = td.colSpan || 1;
+      row.push({ v, s: style });
+      for (let k = 1; k < span; k++) row.push({ s: style });
+      if (span > 1) merges.push({ r, c1: row.length - span, c2: row.length - 1 });
+    }
+    rows.push(row);
+  });
+  const nc = Math.max(0, ...rows.map((r) => r.length));
+  const widths = Array.from({ length: nc }, (_, c) => {
+    let m = 8;
+    rows.forEach((row, r) => { const x = row[c]; if (x && typeof x.v === "string" && !merges.some((g) => g.r === r && g.c2 > g.c1 && c >= g.c1 && c <= g.c2)) m = Math.max(m, ...x.v.split("\n").map((l) => l.length)); });
+    return Math.min(42, Math.round(m * 1.15 + 2));
+  });
+  return { rows, merges, widths };
+}
+function exportXlsx() {
+  if (!D) return toast("Nessun dato da esportare");
+  try {
+    const { rows, merges, widths } = tableToRows();
+    const when = tfmt(D.latest.t, true), TH = (D.threshold || 0.04).toLocaleString("it-IT");
+    const L = (a, b, st = 6) => [{ v: a, s: st }, { v: b, s: 6 }];
+    const legend = [
+      [{ v: "Colore", s: 1 }, { v: "Significato", s: 1 }],
+      L("Rilevazione", `${when} (ora italiana), dati con ritardo di circa 15 minuti`),
+      L("Giallo", `Prezzo in aumento oltre la soglia (predefinita ${TH} €, o quella del titolo) rispetto alla rilevazione precedente`, 2),
+      L("Rosso", "Prezzo in calo oltre la soglia (predefinita o quella del titolo) rispetto alla rilevazione precedente", 7),
+      L("Verde", "Cella non aggiornata: è ancora l'ultimo valore ricevuto", 3),
+      L("Arancione", "Valore non significativo per questo titolo", 4),
+      L("Bianco", "Valore in aggiornamento (a video è nero con il tema scuro): cambiato rispetto alla rilevazione precedente o prima lettura", 0),
+      L("Blu chiaro", "Fascia con il nome del gruppo di titoli", 5),
+      L("Nero", "Intestazioni delle colonne", 1),
+      L("Tabella", "Esportata come appare a video (filtri compresi). Le prime tre colonne e le due righe di intestazione sono bloccate. La colonna Andamento riporta primo e ultimo valore di oggi."),
+    ];
+    const bytes = buildXlsx([{ name: "Tabella", rows, merges, widths, freeze: { x: 3, y: 2 } }, { name: "Legenda", rows: legend, widths: [18, 100] }]);
+    const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "borsa-monitor-" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + ".xlsx";
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast("File Excel salvato (cartella Download del dispositivo)");
+  } catch (e) { toast("Esportazione Excel non riuscita: " + e.message); }
+}
+$("#btnXlsx").onclick = exportXlsx;
+
+/* ---- esportazione CSV ---- */
+$("#btnCsv").onclick = () => {
+  if (!D) return;
+  const extra = dedupeCols(Object.keys(Object.assign({}, ...TABLE_ROWS.map((r) => r.f))).filter((k) => !PIN.some(([, re]) => re.test(k))), TABLE_ROWS);
+  const times = [...new Set(Object.values(D.series).flatMap((a) => a.map((p) => p[0])))].sort();
+  const head = ["Rilevazione", "Tipo", "ISIN", "Denominazione", "Prezzo attuale", "Prezzo reale", "Prezzo reale per rendimento", "Interesse effettivo annuo %", "Prezzo target", "Prezzo alert", "Gruppo", "Importo", "Delta prec.", "Var %", "Var. € stima", ...extra, ...times.map(hhmm)];
+  const csvc = (x) => `"${String(x ?? "").replace(/"/g, '""')}"`;
+  const n3 = (x) => (x == null ? "" : (+x).toFixed(3).replace(".", ","));
+  const lines = TABLE_ROWS.map((r) => {
+    const byT = Object.fromEntries((D.series[r.i.id] || []).map((p) => [p[0], p[1]]));
+    return [tfmt(D.latest.t, true), r.c.type, r.i.isin, r.d.fullName || r.i.name, r.d.last ?? "", n3(r.c.real), n3(r.c.realYield), r.c.yieldGross == null ? "" : r.c.yieldGross.toFixed(2).replace(".", ","), n3(r.c.target), r.sys ? n3(r.sys.price) : "", r.i.group, r.i.amount, r.delta == null ? "" : r.delta.toFixed(3), r.d.pct ?? "", r.est == null ? "" : r.est.toFixed(2), ...extra.map((k) => r.f[k] ?? ""), ...times.map((t) => (byT[t] ?? ""))].map(csvc).join(";");
+  });
+  const blob = new Blob(["\ufeff" + [head.map(csvc).join(";"), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "borsa-" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + ".csv"; a.click();
+};
+
+/* ---- dettaglio titolo ---- */
+function chart(id) {
+  const pts = D.series[id] || [];
+  if (pts.length < 2) return `<p class="small">Il grafico si forma man mano che arrivano le rilevazioni (una ogni 5 minuti a mercato aperto).</p>`;
+  const W = 520, H = 170, p = 40, ys = pts.map((x) => x[1]), t = pts.map((x) => +new Date(x[0]));
+  const al = D.alerts.filter((a) => a.id === id && a.active), all = [...ys, ...al.map((a) => a.price)];
+  let mn = Math.min(...all), mx = Math.max(...all); const pad = (mx - mn) * 0.08 || 0.01; mn -= pad; mx += pad;
+  const X = (v) => p + ((v - t[0]) / (t.at(-1) - t[0] || 1)) * (W - p - 8), Y = (v) => H - 22 - ((v - mn) / (mx - mn)) * (H - 34);
+  const line = pts.map((x, i) => `${X(t[i]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(" ");
+  const c = ys.at(-1) >= ys[0] ? "var(--up)" : "var(--down)";
+  const hh = (ms) => new Date(ms).toLocaleTimeString("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Andamento intraday">
+    <line x1="${p}" x2="${W - 8}" y1="${Y(mx - pad)}" y2="${Y(mx - pad)}" stroke="var(--line)"/><line x1="${p}" x2="${W - 8}" y1="${Y(mn + pad)}" y2="${Y(mn + pad)}" stroke="var(--line)"/>
+    <text x="2" y="${Y(mx - pad) + 4}" font-size="11" font-weight="700" fill="currentColor">${fmt(mx - pad)}</text><text x="2" y="${Y(mn + pad) + 4}" font-size="11" font-weight="700" fill="currentColor">${fmt(mn + pad)}</text>
+    ${al.map((a) => `<line x1="${p}" x2="${W - 8}" y1="${Y(a.price)}" y2="${Y(a.price)}" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/><text x="${W - 10}" y="${Y(a.price) - 4}" font-size="11" text-anchor="end" fill="var(--accent)">${a.cond === "below" ? "acquisto" : "vendita"} ${fmt(a.price)}</text>`).join("")}
+    ${pts.slice(1).map((x, i) => `<line x1="${X(t[i]).toFixed(1)}" y1="${Y(ys[i]).toFixed(1)}" x2="${X(t[i + 1]).toFixed(1)}" y2="${Y(x[1]).toFixed(1)}" style="stroke:${segCol(ys[i], x[1])};stroke-width:2.8;stroke-linecap:round"/>`).join("")}
+    <text x="${p}" y="${H - 4}" font-size="11" font-weight="700" fill="currentColor">${hh(t[0])}</text><text x="${W - 8}" y="${H - 4}" font-size="11" font-weight="700" text-anchor="end" fill="currentColor">${hh(t.at(-1))}</text></svg>`;
+}
+function renderSheet(id) {
+  const r = TABLE_ROWS.find((x) => x.i.id === id); if (!r) return;
+  const { i, d, f, c, sys } = r, al = D.alerts.filter((a) => !a.sys && a.id === id);
+  $("#sheet").innerHTML = `
+    <h2>${esc(d.fullName || i.name)}</h2>
+    <div class="sub"><b>${esc(c.type || "")}</b>${c.sub ? " · " + esc(c.sub) : ""} · <b class="isin">${esc(i.isin)}</b> · ${esc(i.ticker)}<br>${eur(i.amount)} in portafoglio (${(i.amount / D.total * 100).toFixed(1).replace(".", ",")}%)${d.url ? ` · <a href="${esc(d.url)}" target="_blank" rel="noopener">scheda Borsa Italiana</a>` : ""}</div>
+    ${d.last != null ? `<div class="sub">Ultimo <b>${fmt(d.last)}</b>${r.delta != null ? ` · rispetto alla rilevazione precedente <b class="${r.delta >= 0 ? "up" : "down"}">${sgn(r.delta, 3)}</b>` : ""}</div>` : ""}
+    ${chart(id)}
+    <h3 class="h3">Come sono calcolati prezzo reale, rendimento e target</h3>
+    <ul class="notes">${(c.notes || []).map((n) => `<li>${esc(n)}</li>`).join("") || "<li>Nessun dato disponibile.</li>"}
+      ${c.missing?.length ? `<li class="miss">Dati mancanti: ${esc(c.missing.join(", "))}. Inseriscili da “Titoli” → “Parametri per i calcoli”.</li>` : ""}
+      <li class="small">Sono stime: escluse le commissioni bancarie; il valore nominale dei BTP€i usa un'inflazione ipotizzata del ${D.settings?.inflationPct ?? 2}%.</li></ul>
+    <h3 class="h3">Avviso Telegram principale</h3>
+    <p class="small">${sys ? `Soglia <b>${px(sys.price)}</b> (${sys.mode === "manual" ? "manuale" : "copiata dal Prezzo target"}) · ${sys.active ? "attivo" : "già scattato"}. Modificala direttamente nella tabella.` : "Nessun avviso: il Prezzo target non è disponibile; scrivi tu un valore nella tabella."}</p>
+    <div class="kv">${Object.entries(f).map(([k, v]) => `<div><span>${esc(k)}</span><b class="num">${esc(v)}</b></div>`).join("") || `<p class="err">${esc(d.error || "Nessun dato")}</p>`}</div>
+    <h3 class="h3">Altri avvisi (facoltativi)</h3>
+    <form class="al" id="alForm">
+      <select name="cond" aria-label="Condizione"><option value="below">Acquisto: scende a</option><option value="above">Vendita: sale a</option></select>
+      <input name="price" inputmode="decimal" placeholder="Prezzo" required aria-label="Prezzo di riferimento">
+      <button class="primary">Aggiungi</button>
+    </form>
+    <ul class="alist">${al.map((a) => `<li><span>${a.cond === "below" ? "Acquisto ≤" : "Vendita ≥"} <b>${fmt(a.price)}</b> ${a.active ? "· attivo" : a.triggeredAt ? `· scattato ${tfmt(a.triggeredAt, true).replace(/:\d\d$/, "")} a ${fmt(a.triggeredPrice)}` : ""}${a.lastError ? `<br><span class="err">${esc(a.lastError)}</span>` : ""}</span>
+      ${!a.active ? `<button data-re="${a.aid}">Riattiva</button>` : ""}<button data-del="${a.aid}">Elimina</button></li>`).join("") || `<li class="small">Nessun altro avviso.</li>`}</ul>
+    <button id="close" style="width:100%">Chiudi</button>`;
+}
+$("#tbl").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-auto],button[data-re]");
+  if (b) {
+    try {
+      D.alerts = b.dataset.auto
+        ? (await api("alerts/sys", { method: "POST", body: JSON.stringify({ id: b.dataset.auto, price: null }) })).alerts
+        : (await api("alerts/reactivate?aid=" + b.dataset.re, { method: "POST" })).alerts;
+      toast("Avviso aggiornato"); render();
+    } catch (err) { toast(err.message); }
+    return;
+  }
+  if (e.target.closest("input")) return;
+  const tr = e.target.closest("tr.row"); if (!tr) return;
+  const tdc = e.target.closest("td"); if (tdc) { cursor = { id: tr.dataset.id, col: colOf(tdc) }; applyCursor(false); }
+  openId = tr.dataset.id; renderSheet(openId); $("#dlg").showModal();
+});
+$("#tbl").addEventListener("change", async (e) => {
+  const el = e.target;
+  if (el.dataset.ed) { // TER, spese di ingresso, YTM, soglia di variazione
+    const field = el.dataset.ed, raw = el.value.trim();
+    try {
+      let value = null;
+      if (raw !== "") {
+        if (field === "varRule") { const r = parseVarRule(raw); if (!r.ok) throw new Error("Soglia variazione: " + r.error); value = raw; }
+        else if (/^-?\d+([.,]\d+)?$/.test(raw)) value = Number(raw.replace(",", "."));
+        else throw new Error("Scrivi solo il numero, con virgola o punto, senza simboli (es. 0,09)");
+      }
+      await api("instruments/param", { method: "POST", body: JSON.stringify({ id: el.dataset.id, field, value }) });
+      await load();
+      toast(value === null ? "Valore manuale cancellato: tornano i dati automatici" : "Valore salvato: ha la precedenza sui dati automatici");
+    } catch (err) { toast(err.message); render(); }
+    return;
+  }
+  if (!el.dataset.sys) return;
+  const raw = el.value.trim();
+  try {
+    const price = raw === "" ? null : toNum(raw);
+    if (raw !== "" && !(price > 0)) throw new Error("Prezzo non valido");
+    D.alerts = (await api("alerts/sys", { method: "POST", body: JSON.stringify({ id: el.dataset.sys, price }) })).alerts;
+    toast(price == null ? "Avviso riportato al Prezzo target" : "Prezzo alert salvato");
+  } catch (err) { toast(err.message); }
+  render();
+});
+$("#dlg").addEventListener("click", async (e) => {
+  const t = e.target;
+  try {
+    if (t.id === "close" || t === $("#dlg")) return $("#dlg").close();
+    if (t.id === "prmReset") return saveParams(Object.fromEntries((D.params || []).map((p) => [p.nome, null])), "Valori a schermo cancellati: tornano le variabili di Netlify");
+    if (t.dataset.del) D.alerts = (await api("alerts?aid=" + t.dataset.del, { method: "DELETE" })).alerts;
+    else if (t.dataset.re) D.alerts = (await api("alerts/reactivate?aid=" + t.dataset.re, { method: "POST" })).alerts;
+    else return;
+    render(); renderSheet(openId);
+  } catch (err) { toast(err.message); }
+});
+$("#dlg").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (e.target.id === "prmForm") {
+    const ov = {};
+    for (const inp of e.target.querySelectorAll("[data-prm]")) {
+      const raw = inp.value.trim().replace(",", ".");
+      if (raw === "") ov[inp.dataset.prm] = null;
+      else if (/^\d+(\.\d+)?$/.test(raw)) ov[inp.dataset.prm] = Number(raw);
+      else return toast(`${inp.dataset.prm}: scrivi solo il numero (es. 0,25), senza simboli`);
+    }
+    return saveParams(ov, "Parametri salvati: i valori impostati a schermo prevalgono sulle variabili di Netlify");
+  }
+  const fd = new FormData(e.target), price = parseFloat(String(fd.get("price")).replace(",", "."));
+  try {
+    D.alerts = (await api("alerts", { method: "POST", body: JSON.stringify({ id: openId, cond: fd.get("cond"), price }) })).alerts;
+    toast("Avviso salvato"); render(); renderSheet(openId);
+  } catch (err) { toast(err.message); }
+});
+$("#dlg").addEventListener("close", () => { openId = null; });
+$("#onlyHl").onchange = (e) => { onlyHl = e.target.checked; if (D) render(); };
+$("#lockT").onchange = async (e) => {
+  try {
+    await api("settings", { method: "POST", body: JSON.stringify({ lockTargets: e.target.checked }) });
+    D.lockTargets = e.target.checked; render();
+    toast(e.target.checked ? "Target bloccati: gli avvisi automatici restano fissi" : "Target sbloccati: gli avvisi automatici si riallineano ogni giorno");
+  } catch (err) { toast(err.message); e.target.checked = !e.target.checked; }
+};
+/* ---- parametri di calcolo modificabili a schermo (prevalgono sulle variabili di Netlify) ---- */
+function openParams() {
+  openId = null;
+  const P = D.params || [];
+  $("#sheet").innerHTML = `
+    <h2>Parametri di calcolo</h2>
+    <div class="sub">Il valore che scrivi qui <b>prevale</b> su quello della variabile di Netlify. Lascia la casella vuota per usare la variabile (o il valore predefinito). L'intervallo di aggiornamento si imposta nella barra sopra la tabella.</div>
+    <form id="prmForm">
+      ${P.map((p) => `<div class="prm">
+        <label for="prm_${p.nome}"><b>${esc(p.desc)}</b><br><span class="small">${esc(p.nome)} · ${esc(p.unit)} · valori ${esc(p.range)}</span></label>
+        <div class="prmin"><input id="prm_${p.nome}" data-prm="${p.nome}" inputmode="decimal" value="${p.schermo != null ? String(p.schermo).replace(".", ",") : ""}" placeholder="${String(p.senzaSchermo).replace(".", ",")}">
+        <span class="small">${p.fonte === "schermo" ? "<b>in uso: impostato a schermo</b>" : `in uso: ${esc(p.fonte)}`}${p.fonte === "schermo" ? ` · senza: ${String(p.senzaSchermo).replace(".", ",")} (${esc(p.fonteSenzaSchermo)})` : ""}</span></div>
+      </div>`).join("")}
+      <div class="btns"><button class="primary">Salva parametri</button><button type="button" id="prmReset">Ripristina tutti (variabili Netlify)</button></div>
+    </form>
+    <button id="close" style="width:100%">Chiudi</button>`;
+  $("#dlg").showModal();
+}
+async function saveParams(overrides, msg) {
+  try {
+    const r = await api("settings", { method: "POST", body: JSON.stringify({ overrides }) });
+    D.params = r.params; await load(); toast(msg);
+    if ($("#dlg").open) openParams();
+  } catch (e) { toast(e.message); }
+}
+$("#btnPrm").onclick = openParams;
+$("#btnHl").onclick = async () => {
+  const raw = $("#hlDelta").value.trim().replace(",", "."), d = Number(raw);
+  if (!/^\d+(\.\d+)?$/.test(raw) || !(d > 0) || d > 100) return toast("Inserisci una variazione in euro maggiore di 0 e fino a 100 (es. 0,10)");
+  try {
+    const r = await api("settings", { method: "POST", body: JSON.stringify({ highlightDelta: d }) });
+    D.threshold = r.highlightDelta; render();
+    toast(`Evidenziazione in giallo oltre ${r.highlightDelta.toLocaleString("it-IT", { maximumFractionDigits: 4 })} € di variazione`);
+  } catch (e) { toast(e.message); }
+};
+$("#hlDelta").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#btnHl").click(); });
+$("#btnRefMin").onclick = async () => {
+  const raw = $("#refMin").value.trim(), n = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isInteger(n) || n < 1 || n > 240) return toast("Inserisci un numero intero di minuti da 1 a 240");
+  try {
+    const r = await api("settings", { method: "POST", body: JSON.stringify({ refreshMinutes: n }) });
+    D.refreshMinutes = r.refreshMinutes; render(); setPoll();
+    toast(`Aggiornamento automatico ogni ${r.refreshMinutes} minuti${r.refreshMinutes < 5 ? ": con intervalli brevi le colonne dei prezzi di oggi diventano molte" : ""}`);
+  } catch (e) { toast(e.message); }
+};
+$("#refMin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#btnRefMin").click(); });
+$("#btnInst").onclick = () => wizStep2();
+$("#btnSync").onclick = async () => {
+  if (!confirm("Copiare i Prezzi target negli avvisi automatici? I valori che hai scritto a mano restano invariati.")) return;
+  try { const r = await api("alerts/sync-all", { method: "POST" }); D.alerts = r.alerts; toast(r.updated + " avvisi aggiornati"); render(); } catch (e) { toast(e.message); }
+};
+$("#btnRef").onclick = async () => { toast("Aggiorno i prezzi…"); await load(true); };
+$("#btnTg").onclick = async () => {
+  try {
+    const r = await api("telegram-test", { method: "POST" });
+    toast(r.failed?.length ? `Inviato a ${r.sent} chat; NON a: ${r.failed.map((f) => f.id + " (" + f.error + ")").join(", ")}` : `Messaggio di prova inviato a ${r.sent} chat`);
+  } catch (e) { toast(e.message); }
+};
+
+/* ---- colore delle celle non aggiornate (scelto dall'utente, salvato su questo dispositivo) ---- */
+const GR_DEF = "#83f52c";
+const applyGreen = (c) => document.documentElement.style.setProperty("--green", c);
+{ const c = localStorage.getItem("grColor") || GR_DEF; applyGreen(c); $("#grColor").value = c; }
+$("#grColor").oninput = (e) => { applyGreen(e.target.value); localStorage.setItem("grColor", e.target.value); };
+$("#btnGrReset").onclick = () => { localStorage.removeItem("grColor"); applyGreen(GR_DEF); $("#grColor").value = GR_DEF; toast("Verde ripristinato"); };
+
+/* ---- spostamento con le frecce della tastiera ---- */
+let cursor = null; // { id: riga (titolo), col: indice logico della colonna }
+const rowsEls = () => [...document.querySelectorAll("#tbl tbody tr.row")];
+const colOf = (td) => { let c = 0; for (let n = td.previousElementSibling; n; n = n.previousElementSibling) c += n.colSpan || 1; return c; };
+const tdAt = (tr, col) => { let c = 0; for (const td of tr.children) { const sp = td.colSpan || 1; if (col >= c && col < c + sp) return td; c += sp; } return tr.lastElementChild; };
+function ensureVisible(td) {
+  const wrap = $("#tblwrap"), w = wrap.getBoundingClientRect(), c = td.getBoundingClientRect();
+  let stickyL = 0;
+  for (const th of $("#tbl thead tr:nth-child(2)").children) if (getComputedStyle(th).left !== "auto") stickyL += th.offsetWidth; // colonne bloccate
+  const stickyT = $("#tbl thead").offsetHeight; // intestazione bloccata
+  if (getComputedStyle(td).left === "auto") {
+    if (c.left < w.left + stickyL) wrap.scrollLeft -= w.left + stickyL - c.left + 4;
+    else if (c.right > w.right) wrap.scrollLeft += c.right - w.right + 4;
+  }
+  if (c.top < w.top + stickyT) wrap.scrollTop -= w.top + stickyT - c.top + 4;
+  else if (c.bottom > w.bottom) wrap.scrollTop += c.bottom - w.bottom + 4;
+}
+function applyCursor(scroll) {
+  document.querySelectorAll("#tbl td.cur").forEach((x) => x.classList.remove("cur"));
+  if (!cursor) return;
+  const tr = rowsEls().find((r) => r.dataset.id === cursor.id); if (!tr) return;
+  const td = tdAt(tr, cursor.col); td.classList.add("cur");
+  if (scroll) ensureVisible(td);
+}
+document.addEventListener("keydown", (e) => {
+  const KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "Enter", "Escape"];
+  if (!KEYS.includes(e.key) || e.ctrlKey || e.altKey || e.metaKey) return;
+  const t = e.target;
+  if (t.classList?.contains("alin") || t.classList?.contains("ed")) { if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); t.blur(); } return; } // Invio salva, Esc esce dalla casella
+  if (/^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(t.tagName)) return; // nelle caselle le frecce muovono il cursore di testo
+  if ($("#app").hidden || !$("#wiz").hidden || $("#dlg").open || e.key === "Escape") return;
+  const rows = rowsEls(); if (!rows.length) return;
+  if (e.key === "Enter") { if (!cursor) return; e.preventDefault(); openId = cursor.id; renderSheet(openId); $("#dlg").showModal(); return; }
+  e.preventDefault();
+  let ri = cursor ? rows.findIndex((r) => r.dataset.id === cursor.id) : -1, col = cursor ? cursor.col : 3;
+  if (ri < 0) { ri = 0; col = 3; } // primo spostamento: seleziona la prima cella
+  else {
+    const maxCol = Math.max(...rows.map((r) => [...r.children].reduce((s, td) => s + (td.colSpan || 1), 0))) - 1;
+    const here = tdAt(rows[ri], col);
+    if (e.key === "ArrowDown") ri = Math.min(rows.length - 1, ri + 1);
+    else if (e.key === "ArrowUp") ri = Math.max(0, ri - 1);
+    else if (e.key === "PageDown") ri = Math.min(rows.length - 1, ri + 8);
+    else if (e.key === "PageUp") ri = Math.max(0, ri - 8);
+    else if (e.key === "ArrowRight") col = Math.min(maxCol, colOf(here) + (here.colSpan || 1));
+    else if (e.key === "ArrowLeft") col = Math.max(0, colOf(here) - 1);
+    else if (e.key === "Home") col = 0;
+    else if (e.key === "End") col = maxCol;
+  }
+  cursor = { id: rows[ri].dataset.id, col };
+  applyCursor(true);
+});
+
+boot();
+let pollTimer = null, pollSec = 0;
+function setPoll() {
+  const sec = Math.max(20, Math.min(60, (D?.refreshMinutes || 5) * 30)); // rilegge più spesso se l'intervallo è breve
+  if (sec === pollSec) return;
+  pollSec = sec; clearInterval(pollTimer);
+  pollTimer = setInterval(() => { if (appStarted && !$("#app").hidden && !document.hidden && !document.activeElement?.classList?.contains("alin") && !document.activeElement?.classList?.contains("ed") && document.activeElement !== $("#refMin")) load(); }, sec * 1000);
+}
+setPoll();
+document.addEventListener("visibilitychange", () => { if (appStarted && !$("#app").hidden && !document.hidden) load(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+</script>
+<footer id="nlfy">
+  <a href="https://www.netlify.com" target="_blank" rel="noopener">This site is powered by Netlify</a>
+</footer>
+</body>
+</html>
