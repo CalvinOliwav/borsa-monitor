@@ -181,7 +181,7 @@
   .wrap:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   /* ---- monitor da 24" (1920×1080): la tabella occupa tutto lo schermo ---- */
   @media (min-width:1000px){
-    #app:not([hidden]){display:flex;flex-direction:column;height:100dvh}
+    #app:not([hidden]){display:flex;flex-direction:column;height:calc(100dvh - 30px)}
     #app>*{flex:none}
     #app>.wrap{flex:1 1 auto;min-height:0;max-height:none;margin:0 8px 6px}
     header{padding:6px 14px}
@@ -203,14 +203,23 @@
   /* ---- v6.7: grassetto in tutta la tabella, testi neri sulle celle colorate, denominazione più stretta ---- */
   .legend{font-weight:700;color:var(--ink)}
   .legend .cu{color:#16c15b}.legend .cd{color:#ff3b30}
-  .sw.k{background:var(--card)}
+  .sw.k{background:var(--card)}.sw.r{background:#ff4d4d}
   #tbl td,#tbl td *{font-weight:700}
   #tbl td .small,#tbl td .tkr{color:var(--ink)}
   #tbl td.gr,#tbl td.gr *,#tbl td.hl,#tbl td.hl *,#tbl td.nv,#tbl td.nv *{color:#000!important}
   #tbl td.hl .up{color:#0a5c37!important}#tbl td.hl .down{color:#9b2216!important}
+  td.rd{background:#ff4d4d!important;color:#000!important;box-shadow:inset 0 0 0 1px rgba(150,0,0,.55)}
+  #tbl td.rd,#tbl td.rd *{color:#000!important}
+  td.edc{min-width:100px}
+  input.ed{width:92px;min-height:34px;text-align:center;font-weight:800;border:2px solid var(--strong);padding:2px 6px}
+  input.ed.edw{width:128px}
+  .unit{font-weight:700;margin-left:3px}
   .f3{max-width:180px}
   td.den.f3,th.f3{width:180px;min-width:150px;max-width:180px}
   td.den.f3{white-space:normal;overflow-wrap:anywhere}
+  /* ---- link a Netlify (richiesto dal programma Open Source) ---- */
+  #nlfy{display:block;text-align:center;padding:6px 8px;font-size:12px;line-height:18px;height:30px;color:var(--muted);background:var(--bg)}
+  #nlfy a{color:var(--accent);font-weight:700;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -220,7 +229,7 @@
 <div id="app" hidden>
 <header>
   <div class="top">
-    <h1>Borsa Monitor <span class="ver" title="Versione pubblicata: se non vedi v6.7 hai ancora il file vecchio">v6.7</span></h1>
+    <h1>Borsa Monitor <span class="ver" title="Versione pubblicata: se non vedi v6.8 hai ancora il file vecchio">v6.8</span></h1>
     <button id="btnInst">Titoli</button>
     <button id="btnTg">Prova Telegram</button>
     <button id="btnRef">Aggiorna</button>
@@ -238,7 +247,7 @@
   <label title="Se attivo, gli avvisi automatici restano fissi finché non premi “Copia i target negli avvisi”"><input type="checkbox" id="lockT" checked> 🔒 Blocca i target</label>
   <label title="Ogni quanti minuti il sito rilegge i prezzi da Borsa Italiana (numero intero)">⏱ Aggiorna ogni <input type="number" id="refMin" min="1" max="240" step="1" inputmode="numeric" value="5" style="width:78px;min-height:38px;text-align:right"> minuti</label><button id="btnRefMin">Salva intervallo</button>
   <button id="btnPrm" title="Modifica a schermo le variabili facoltative: i valori inseriti qui prevalgono su quelli di Netlify">⚙ Parametri di calcolo</button>
-  <label title="Una cella di prezzo diventa gialla se il prezzo varia di più di questo importo rispetto alla rilevazione precedente (in euro, es. 0,10)">🟨 Giallo se variazione &gt; <input type="text" id="hlDelta" inputmode="decimal" value="0,10" style="width:74px;min-height:38px;text-align:center"> €</label><button id="btnHl">Salva soglia</button>
+  <label title="Soglia valida per i titoli senza una soglia propria: la cella diventa gialla se il prezzo sale, rossa se scende, di più di questo importo rispetto alla rilevazione precedente (in euro, es. 0,10). Per ogni titolo puoi indicare una soglia diversa nella colonna Soglia variazione.">🟨🟥 Soglia predefinita (giallo se sale, rosso se scende di più di) <input type="text" id="hlDelta" inputmode="decimal" value="0,10" style="width:74px;min-height:38px;text-align:center"> €</label><button id="btnHl">Salva soglia</button>
   <label title="Colore di sfondo delle celle che non hanno ricevuto aggiornamenti (i caratteri restano neri). Si salva su questo dispositivo.">🟩 Verde celle non aggiornate <input type="color" id="grColor" value="#83f52c" style="width:46px;height:34px;padding:0;min-height:0"></label><button id="btnGrReset" title="Ripristina il verde predefinito">↺</button>
   <button id="btnSync">Copia i target negli avvisi</button>
   <button id="btnCsv">Esporta CSV</button>
@@ -251,11 +260,14 @@
   <dl>
     <dt>Tipo, ISIN, Denominazione</dt><dd>Che cos'è il titolo (BTP, BTP€i, OAT, BUND, OBBLIGAZIONE, ETF, AZIONE), il suo codice e la denominazione letta da Borsa Italiana.</dd>
     <dt>Prezzo attuale</dt><dd>Ultimo prezzo letto da Borsa Italiana (ritardo di circa 15 minuti). Per i titoli obbligazionari è il prezzo “secco”, in % del valore nominale.</dd>
-    <dt>Prezzo reale</dt><dd>Quanto paghi davvero, escluse le commissioni bancarie: prezzo in lettera (spread denaro/lettera), rateo di cedola, coefficiente di indicizzazione per i BTP€i, spese di ingresso e costi di gestione degli ETF e <b>bollo annuo</b> (0,2%) per tutta la durata. Sotto la cifra vedi le singole voci.</dd>
+    <dt>Prezzo reale</dt><dd>Quanto paghi davvero, escluse le commissioni bancarie. <b>ETF</b>: prezzo attuale (in lettera, se noto) + commissioni di ingresso in euro. <b>Titoli di Stato e obbligazioni</b>: prezzo secco + rateo (× coefficiente di indicizzazione per i BTP€i) + bollo fino a scadenza, con spread. Sotto la cifra vedi le singole voci.</dd>
+    <dt>Prezzo reale per rendimento (solo ETF)</dt><dd>Prezzo reale + costo di gestione annuo in euro dell'ETF (TER × prezzo). È il valore usato per il rendimento effettivo netto.</dd>
+    <dt>TER, Spese di ingresso, YTM (ETF)</dt><dd>Celle modificabili: se scrivi un valore, ha la precedenza su quello automatico. Il TER è confrontato tra Borsa Italiana, emittente, justETF ed extraETF: <b>✔</b> concordi; <b>⚠</b> discordanti con scelta per maggioranza (indicata nella cella); se non c'è maggioranza non viene inserito nulla e lo scrivi tu. Le spese di ingresso sono 0% perché sul mercato secondario il fondo non le addebita (non verificato sul KID di ogni ETF).</dd>
+    <dt>Soglia variazione (modificabile)</dt><dd>Per ogni titolo: <b>+0,10</b> = giallo se il prezzo sale di più di 0,10 €; <b>-0,5%</b> = rosso se scende di più dello 0,5% rispetto al prezzo precedente; <b>+0,10 -0,5%</b> = entrambe. Vuota = soglia predefinita (giallo se sale, rosso se scende).</dd>
     <dt>Interesse effettivo annuo</dt><dd>Rendimento annuo a scadenza calcolato sul Prezzo reale, quindi già al netto di spread, bollo e costi. Sotto trovi la stima dopo le imposte. Per i BTP€i è reale (sopra l'inflazione). Per gli ETF usa il rendimento dell'emittente o quello che inserisci tu.</dd>
     <dt>Prezzo target</dt><dd>Prezzo con tassi BCE +0,25% (titoli di stato, BTP€i, ETF obbligazionari) o con storno del 5% (ETF azionari). Per i BTP€i trovi anche il prezzo reale di acquisto con indicizzazione e rateo.</dd>
     <dt>Prezzo alert</dt><dd>Soglia che fa partire il messaggio Telegram: parte dal Prezzo target e resta fissa (con 🔒 attivo). L'unica cella che puoi modificare nella tabella dei risultati.</dd>
-    <dt>Colori delle celle</dt><dd><b>Giallo</b>: il prezzo è variato di più della soglia impostata rispetto alla rilevazione precedente. <b>Verde</b>: la cella non ha ricevuto aggiornamenti e riporta l'ultimo valore ricevuto. <b>Arancione</b>: valore non significativo per quel titolo, perché la voce non esiste per quel tipo di strumento. Sulle celle colorate i caratteri sono neri in grassetto.</dd>
+    <dt>Colori delle celle</dt><dd><b>Giallo</b>: il prezzo è salito oltre la soglia rispetto alla rilevazione precedente. <b>Rosso</b> (#ff4d4d): il prezzo è sceso oltre la soglia. <b>Verde</b>: la cella non ha ricevuto aggiornamenti e riporta l'ultimo valore ricevuto. <b>Arancione</b>: valore non significativo per quel titolo, perché la voce non esiste per quel tipo di strumento. Sulle celle colorate i caratteri sono neri in grassetto.</dd>
     <dt>Sfondo nero (bianco con il tema chiaro)</dt><dd>Nelle celle dei dati indica un <b>valore in aggiornamento</b>: è cambiato rispetto alla rilevazione precedente oppure è la prima lettura disponibile, quindi non c'è ancora un confronto. I caratteri sono bianchi in grassetto. Se alla lettura successiva il valore resta uguale, la cella diventa verde.</dd>
     <dt>Altre celle con sfondo nero o scuro</dt><dd><b>Intestazioni</b>: le due righe in alto e le colonne bloccate a sinistra (Tipo, ISIN, Denominazione) hanno sfondo nero e caratteri bianchi e restano sempre visibili durante lo scorrimento. <b>Fasce dei gruppi</b> (es. «Titoli di Stato»): sfondo blu scuro con nome del gruppo, importo e peso sul portafoglio. <b>Riquadri in alto</b>: sfondo scuro con portafoglio, variazione stimata, titoli evidenziati e avvisi attivi.</dd>
     <dt>Andamento (grafico)</dt><dd>Un punto per ogni rilevazione di oggi, gli stessi valori delle colonne orarie: si aggiorna a ogni lettura, secondo l'intervallo impostato in "Aggiorna ogni… minuti". Ogni tratto è <b style="color:#16c15b">verde</b> se il prezzo sale rispetto alla rilevazione precedente, <b style="color:#ff3b30">rosso</b> se scende, grigio se resta uguale; a sinistra massimo e minimo; passando sul punto vedi ora e prezzo.</dd>
@@ -278,7 +290,7 @@ const sgn = (n, d = 2) => (n > 0 ? "+" : "") + n.toLocaleString("it-IT", { minim
 const ISIN_OK = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
 const KINDS = [["etf", "ETF / ETC"], ["btp", "BTP / titolo di stato a tasso fisso"], ["btpi", "BTP€i / titolo indicizzato all'inflazione"], ["bond", "Obbligazione (altra)"], ["stock", "Azione"]];
 const NUMF = ["coupon", "indexRatio", "ter", "entry", "duration", "ytm", "bollo", "spread"];
-const PARAMS = ["coupon", "maturity", "freq", "indexRatio", "ter", "entry", "duration", "ytm", "etfClass", "url", "issuerUrl", "taxRate", "bollo", "spread"];
+const PARAMS = ["coupon", "maturity", "freq", "indexRatio", "ter", "entry", "duration", "ytm", "etfClass", "url", "issuerUrl", "taxRate", "bollo", "spread", "varRule"];
 const ORDER = { btp: 0, btpi: 1, bond: 2, etf: 3, stock: 4 }; // prima i titoli di Stato (BTP, BTP€i, OAT, BUND, BONOS…), poi obbligazioni, ETF, azioni
 const px = (n, d = 3) => n.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: d });
 const pc = (n) => n.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
@@ -342,7 +354,8 @@ function wizStep2() {
     <p class="sub">Tutte le celle bianche sono modificabili. Con <b>＋↑</b> e <b>＋↓</b> inserisci una riga sopra o sotto quella scelta, con <b>↑</b> e <b>↓</b> la sposti, con <b>✕</b> la elimini. Le celle grigie mostrano i dati letti da internet e non si possono modificare.</p>
     <details class="box"><summary>Come completare TER, rendimento (YTM) e duration degli ETF</summary>
       <ul class="notes" style="margin-top:8px">
-        <li><b>TER</b>: letto in automatico da Borsa Italiana ("Commissioni totali annue"); se manca, da justETF o extraETF cercando l'ISIN.</li>
+        <li><b>TER</b>: letto da Borsa Italiana ("Commissioni totali annue"), dall'emittente, da justETF e da extraETF e <b>confrontato</b>: se le fonti concordano il valore è certo; se una sola è diversa si sceglie quello confermato da più fonti e lo si segnala; se sono discordanti senza maggioranza <b>non viene inserito nulla</b> e lo scrivi tu.</li>
+        <li><b>Soglia variazione</b>: per ogni titolo puoi indicare <b>+0,10</b> (giallo se il prezzo sale di più di 0,10 €), <b>-0,5%</b> (rosso se scende di più dello 0,5% rispetto al prezzo precedente) o entrambe (<b>+0,10 -0,5%</b>). Vuota = soglia predefinita.</li>
         <li><b>YTM e duration</b>: non sono su Borsa Italiana ma sul sito dell'emittente. Si leggono in automatico dalle pagine iShares per <b>IEAC, IBGS, SEGA, IBCI e IBCX</b>. Per altri ETF incolla l'indirizzo della pagina del fondo nella colonna <b>URL emittente</b>, oppure scrivi i valori nelle colonne <b>YTM %</b> e <b>Duration</b>.</li>
         <li><b>Morningstar</b> richiede un codice interno e carica i dati con programmi che non si possono leggere in automatico: usa il link "Morningstar" accanto all'ISIN per consultarlo.</li>
         <li>Ogni riga ha i link di ricerca costruiti con l'ISIN: <b>Borsa It.</b>, <b>justETF</b>, <b>extraETF</b>, <b>Morningstar</b> ed <b>Emittente</b> (ricerca della scheda del fondo).</li>
@@ -377,7 +390,7 @@ function drawRows() {
   const T = (f, x, w, extra = "") => `<td><input data-f="${f}" value="${esc(x[f])}" style="min-width:${w}px" ${extra}></td>`;
   const N = (f, x) => `<td><input data-f="${f}" inputmode="decimal" value="${x[f] ?? ""}" style="min-width:84px"></td>`;
   const head = `<thead><tr><th>#</th><th>Azioni</th><th>Tipo</th><th>ISIN</th><th>Ticker</th><th>Denominazione</th><th>Gruppo</th><th>Importo €</th>
-    <th>Cedola %</th><th>Scadenza</th><th>Cedole/anno</th><th>Coeff. indic.</th><th>TER %</th><th>Spese ingresso %</th><th>Bollo %</th><th>Spread %</th><th>Duration</th><th>YTM %</th><th>Classe ETF</th><th>URL Borsa It.</th><th>URL emittente</th>
+    <th title="Vuota = soglia predefinita. Esempi: +0,10 (giallo se sale di più di 0,10 €) · -0,5% (rosso se scende di più dello 0,5% rispetto al prezzo precedente) · +0,10 -0,5% (entrambe)">Soglia variazione</th><th>Cedola %</th><th>Scadenza</th><th>Cedole/anno</th><th>Coeff. indic.</th><th>TER %</th><th>Spese ingresso %</th><th>Bollo %</th><th>Spread %</th><th>Duration</th><th>YTM %</th><th>Classe ETF</th><th>URL Borsa It.</th><th>URL emittente</th>
     <th class="ro">Denominazione Borsa It.</th><th class="ro">TER</th><th class="ro">Duration</th><th class="ro">YTM</th><th class="ro">Cedola</th><th class="ro">Scadenza</th></tr></thead>`;
   const body = draft.map((x, i) => {
     const a = AUTO[x.id] || {};
@@ -385,7 +398,7 @@ function drawRows() {
       <td class="act"><button data-act="up" title="Sposta su">↑</button><button data-act="down" title="Sposta giù">↓</button><button data-act="insb" title="Inserisci una riga sopra">＋↑</button><button data-act="insa" title="Inserisci una riga sotto">＋↓</button><button data-act="rm" title="Elimina la riga">✕</button></td>
       <td><select data-f="kind">${KINDS.map(([v, l]) => `<option value="${v}" ${x.kind === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
       <td><input data-f="isin" value="${esc(x.isin)}" style="min-width:130px" maxlength="12" autocapitalize="characters">${quickLinks(x)}</td>${T("ticker", x, 90)}${T("name", x, 220)}${T("group", x, 160, 'list="grps"')}${N("amount", x)}
-      ${N("coupon", x)}<td><input type="date" data-f="maturity" value="${esc(x.maturity)}"></td>
+      ${T("varRule", x, 120, 'placeholder="+0,10 -0,5%"')}${N("coupon", x)}<td><input type="date" data-f="maturity" value="${esc(x.maturity)}"></td>
       <td><select data-f="freq"><option value="">auto</option>${[1, 2, 4].map((n) => `<option value="${n}" ${+x.freq === n ? "selected" : ""}>${n}</option>`).join("")}</select></td>
       ${N("indexRatio", x)}${N("ter", x)}${N("entry", x)}${N("bollo", x)}${N("spread", x)}${N("duration", x)}${N("ytm", x)}
       <td><select data-f="etfClass"><option value="">auto</option><option value="equity" ${x.etfClass === "equity" ? "selected" : ""}>azionario</option><option value="bond" ${x.etfClass === "bond" ? "selected" : ""}>obbligazionario</option></select></td>
@@ -487,6 +500,7 @@ function checkList(list) {
     if (!x.ticker) errs.push(`${r}: ticker mancante`);
     if (!x.group) errs.push(`${r}: gruppo mancante`);
     if (x.isin && seen.has(x.isin)) errs.push(`${r}: ISIN ripetuto`);
+    { const vr = parseVarRule(x.varRule); if (!vr.ok) errs.push(`${r}: soglia variazione ${vr.error}`); }
     seen.add(x.isin);
   });
   return errs;
@@ -581,6 +595,37 @@ function spark(pts, w = 84, h = 28) {
   return `<svg class="sp" width="${w}" height="${h}" role="img" aria-label="andamento intraday"><polyline points="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/></svg>`;
 }
 
+// Soglia di variazione per titolo: "+0,10" (sale di almeno 0,10 €), "-0,5%" (scende di almeno lo 0,5% rispetto al prezzo precedente), "+0,10 -0,5%" (entrambe); senza segno vale in entrambe le direzioni
+function parseVarRule(text) {
+  const t = String(text ?? "").trim();
+  if (!t) return { ok: true, empty: true, up: null, down: null };
+  const out = { ok: true, empty: false, up: null, down: null };
+  for (const tok of t.split(/[\s;]+/).filter(Boolean)) {
+    const m = tok.match(/^([+\-−])?(\d+(?:[.,]\d+)?)(%|€)?$/);
+    if (!m) return { ok: false, error: `“${tok}” non valido: scrivi ad esempio +0,10 (euro) oppure -0,5% (percentuale)` };
+    const v = parseFloat(m[2].replace(",", "."));
+    if (!(v > 0) || v > 1000) return { ok: false, error: `“${tok}”: il valore deve essere maggiore di 0 e fino a 1000` };
+    const rule = { type: m[3] === "%" ? "pct" : "abs", value: v };
+    for (const d of m[1] === "+" ? ["up"] : m[1] ? ["down"] : ["up", "down"]) {
+      if (out[d]) return { ok: false, error: `soglia ${d === "up" ? "di aumento (+)" : "di calo (-)"} indicata due volte` };
+      out[d] = rule;
+    }
+  }
+  return out;
+}
+// "up" = aumento oltre la soglia (giallo), "down" = calo oltre la soglia (rosso); senza soglia del titolo vale quella predefinita in entrambe le direzioni
+function varState(rule, TH, delta, prevPrice) {
+  if (delta == null || delta === 0) return null;
+  const r = rule && rule.ok && !rule.empty ? rule : { up: { type: "abs", value: TH }, down: { type: "abs", value: TH } };
+  const pct = prevPrice ? (Math.abs(delta) / prevPrice) * 100 : null;
+  const hit = (c) => c && (c.type === "abs" ? Math.abs(delta) > c.value + 1e-9 : pct != null && pct > c.value + 1e-9);
+  return delta > 0 ? (hit(r.up) ? "up" : null) : hit(r.down) ? "down" : null;
+}
+const ruleText = (rule, TH) => {
+  const f = (c) => (c.type === "pct" ? c.value.toLocaleString("it-IT") + "%" : c.value.toLocaleString("it-IT") + " €");
+  if (!rule || !rule.ok || rule.empty) return `predefinita: giallo se sale, rosso se scende di più di ${TH.toLocaleString("it-IT")} €`;
+  return [rule.up ? `giallo se sale di più di ${f(rule.up)}` : null, rule.down ? `rosso se scende di più di ${f(rule.down)}` : null].filter(Boolean).join(" · ");
+};
 function realNote(c) {
   if (!c.parts?.length) return "";
   const p = c.parts.map(([l, v], i) => (i === 0 ? `${l} ${px(v)}` : v > 0.0005 ? `+ ${l} ${px(v)}` : null)).filter(Boolean).join(" ");
@@ -638,10 +683,11 @@ function render() {
   const rows = instruments.map((i) => {
     const d = q[i.id] || {}, f = d.fields || {}, c = calc[i.id] || {};
     const delta = d.last != null && prev[i.id] != null ? d.last - prev[i.id] : null;
-    const hl = delta != null && Math.abs(delta) > TH + 1e-9;
+    const rule = parseVarRule(i.varRule), st = varState(rule, TH, delta, prev[i.id]);
+    const hl = st === "up", rd = st === "down";
     const est = d.pct != null ? (i.amount * d.pct) / 100 : null;
     const keys = PIN.map(([, re]) => pick(f, re)[0]);
-    return { i, d, f, c, delta, hl, est, keys, sys: alerts.find((a) => a.sys && a.id === i.id), other: alerts.filter((a) => !a.sys && a.id === i.id && a.active) };
+    return { i, d, f, c, delta, hl, rd, rule, est, keys, sys: alerts.find((a) => a.sys && a.id === i.id), other: alerts.filter((a) => !a.sys && a.id === i.id && a.active) };
   });
   TABLE_ROWS = rows;
   const extra = dedupeCols(extra0, rows);
@@ -662,26 +708,26 @@ function render() {
   if (document.activeElement !== $("#refMin")) $("#refMin").value = N;
   bn.hidden = !(D.marketOpen && ageMin > Math.max(15, 3 * N));
   bn.textContent = `⚠️ Dati fermi da ${ageMin} minuti: premi “Aggiorna” o controlla il deploy su Netlify.`;
-  const nHl = rows.filter((r) => r.hl).length, nAl = alerts.filter((a) => a.active).length;
+  const nHl = rows.filter((r) => r.hl || r.rd).length, nAl = alerts.filter((a) => a.active).length;
   const estRows = rows.filter((r) => r.est != null), estSum = estRows.reduce((s, r) => s + r.est, 0), estBase = estRows.reduce((s, r) => s + r.i.amount, 0);
   const errN = rows.filter((r) => r.d.error).length;
   $("#cards").innerHTML = `
     <div class="card"><div class="k">Portafoglio</div><div class="v">${eur(D.total)}</div><div class="n">${instruments.length} titoli${errN ? ` · <b class="down">${errN} con errore</b>` : ""}</div></div>
     <div class="card"><div class="k">Variazione stimata oggi</div><div class="v ${estSum >= 0 ? "up" : "down"}">${estRows.length ? sgn(estSum) + " €" : "–"}</div><div class="n">${estBase ? sgn(estSum / estBase * 100) + " % sugli importi" : "dati non disponibili"}</div></div>
-    <div class="card"><div class="k">Evidenziati (giallo)</div><div class="v">${nHl}</div><div class="n">variazione &gt; ${TH.toLocaleString("it-IT")} € dalle ${latest.prevT ? tfmt(latest.prevT, new Date(latest.prevT).toDateString() !== new Date(latest.t).toDateString()).replace(/:\d\d$/, "") : "—"}</div></div>
+    <div class="card"><div class="k">Evidenziati (giallo/rosso)</div><div class="v">${nHl}</div><div class="n">oltre la soglia (predefinita ${TH.toLocaleString("it-IT")} €, o quella del titolo) dalle ${latest.prevT ? tfmt(latest.prevT, new Date(latest.prevT).toDateString() !== new Date(latest.t).toDateString()).replace(/:\d\d$/, "") : "—"}</div></div>
     <div class="card"><div class="k">Avvisi Telegram attivi</div><div class="v">${nAl}</div><div class="n">${alerts.length - nAl ? alerts.length - nAl + " già scattati" : "modificabili nella colonna Prezzo alert"}</div></div>`;
   const S = D.settings || {};
-  $("#legend").innerHTML = `<span><i class="sw y"></i>prezzo variato di più di ${TH.toLocaleString("it-IT")} € rispetto alla rilevazione precedente</span><span><i class="sw k"></i>sfondo nero (bianco con il tema chiaro): valore in aggiornamento</span><span><i class="sw g"></i>valore non aggiornato: è ancora l'ultimo ricevuto</span><span><i class="sw o"></i>valore non significativo per questo titolo</span><span>Grafico e variazioni: <b class="cu">verde</b> = in rialzo · <b class="cd">rosso</b> = in calo</span><span>Target: tassi BCE +${(S.shockPct ?? 0.25).toLocaleString("it-IT")}% · storno azionario ${S.equityDropPct ?? 5}% · bollo ${(S.bolloPct ?? 0.2).toLocaleString("it-IT")}% annuo</span><span>Dati con ritardo di circa 15 minuti</span><span>⌨ Frecce: ti sposti tra le celle · Home/Fine/Pag↑/Pag↓ · Invio: dettaglio · Esc: esci dalla casella alert</span>`;
+  $("#legend").innerHTML = `<span><i class="sw y"></i>giallo: prezzo in aumento oltre la soglia</span><span><i class="sw r"></i>rosso: prezzo in calo oltre la soglia (predefinita ${TH.toLocaleString("it-IT")} €, modificabile per titolo)</span><span><i class="sw k"></i>sfondo nero (bianco con il tema chiaro): valore in aggiornamento</span><span><i class="sw g"></i>valore non aggiornato: è ancora l'ultimo ricevuto</span><span><i class="sw o"></i>valore non significativo per questo titolo</span><span>Grafico e variazioni: <b class="cu">verde</b> = in rialzo · <b class="cd">rosso</b> = in calo</span><span>Target: tassi BCE +${(S.shockPct ?? 0.25).toLocaleString("it-IT")}% · storno azionario ${S.equityDropPct ?? 5}% · bollo ${(S.bolloPct ?? 0.2).toLocaleString("it-IT")}% annuo</span><span>Dati con ritardo di circa 15 minuti</span><span>⌨ Frecce: ti sposti tra le celle · Home/Fine/Pag↑/Pag↓ · Invio: dettaglio · Esc: esci dalla casella alert</span>`;
 
   const nT = times.length || 1;
-  const nCols = 3 + 5 + 2 + 3 + 2 + extra.length + 1 + nT;
-  $("#tbl thead").innerHTML = `<tr><th colspan="3" class="f0">Titolo</th><th colspan="5" class="sep">Prezzi, rendimento e avviso</th><th colspan="2" class="sep">Posizione</th><th colspan="3" class="sep">Andamento di oggi</th><th colspan="2" class="sep">Scambi di oggi</th>${extra.length ? `<th colspan="${extra.length}" class="sep">Altri dati Borsa Italiana</th>` : ""}<th class="sep">Andamento</th><th colspan="${nT}" class="sep">Prezzi rilevati oggi (ora italiana)</th></tr>
-    <tr><th class="f1">Tipo</th><th class="f2">ISIN</th><th class="f3">Denominazione</th><th class="sep">Prezzo attuale</th><th>Prezzo reale</th><th>Interesse effettivo annuo</th><th>Prezzo target</th><th>Prezzo alert (modificabile)</th><th class="sep">Importo</th><th>Peso</th><th class="sep">Δ prec.</th><th>Var %</th><th>Var. € stima</th><th class="sep">N. contratti</th><th>Controvalore</th>${extra.map((k, n) => `<th class="${n === 0 ? "sep" : ""}">${esc(k)}</th>`).join("")}<th class="sep">Grafico delle rilevazioni di oggi</th>${times.length ? times.map((t, n) => `<th class="${n === 0 ? "sep" : ""}">${hhmm(t)}</th>`).join("") : `<th class="sep">in attesa della prima rilevazione</th>`}</tr>`;
+  const nCols = 3 + 6 + 3 + 2 + 4 + 2 + extra.length + 1 + nT;
+  $("#tbl thead").innerHTML = `<tr><th colspan="3" class="f0">Titolo</th><th colspan="6" class="sep">Prezzi, rendimento e avviso</th><th colspan="3" class="sep">Dati ETF per i calcoli (modificabili)</th><th colspan="2" class="sep">Posizione</th><th colspan="4" class="sep">Andamento di oggi</th><th colspan="2" class="sep">Scambi di oggi</th>${extra.length ? `<th colspan="${extra.length}" class="sep">Altri dati Borsa Italiana</th>` : ""}<th class="sep">Andamento</th><th colspan="${nT}" class="sep">Prezzi rilevati oggi (ora italiana)</th></tr>
+    <tr><th class="f1">Tipo</th><th class="f2">ISIN</th><th class="f3">Denominazione</th><th class="sep">Prezzo attuale</th><th>Prezzo reale</th><th>Prezzo reale per rendimento</th><th>Interesse effettivo annuo</th><th>Prezzo target</th><th>Prezzo alert (modificabile)</th><th class="sep">TER % annuo</th><th>Spese di ingresso %</th><th>YTM % (rendimento)</th><th class="sep">Importo</th><th>Peso</th><th class="sep">Δ prec.</th><th>Var %</th><th>Var. € stima</th><th>Soglia variazione (modificabile)</th><th class="sep">N. contratti</th><th>Controvalore</th>${extra.map((k, n) => `<th class="${n === 0 ? "sep" : ""}">${esc(k)}</th>`).join("")}<th class="sep">Grafico delle rilevazioni di oggi</th>${times.length ? times.map((t, n) => `<th class="${n === 0 ? "sep" : ""}">${hhmm(t)}</th>`).join("") : `<th class="sep">in attesa della prima rilevazione</th>`}</tr>`;
 
   let html = "", grp = "";
   for (const r of rows) {
-    if (onlyHl && !r.hl) continue;
-    const { i, d, f, c, sys, keys } = r;
+    if (onlyHl && !(r.hl || r.rd)) continue;
+    const { i, d, f, c, sys, keys, rule } = r;
     if (i.group !== grp) {
       grp = i.group;
       const gi = instruments.filter((x) => x.group === grp), tot = gi.reduce((s, x) => s + x.amount, 0);
@@ -695,7 +741,7 @@ function render() {
     const tip = esc([...(c.notes || [])].join(" "));
     const miss = c.missing?.length ? `<div class="miss">manca: ${esc(c.missing.join(", "))}</div>` : "";
     const yieldTxt = c.yieldGross != null
-      ? `<div class="b big">${pc(c.yieldGross)}${c.type?.includes("€i") ? " <span class='small'>reale</span>" : ""}</div>
+      ? `<div class="b big">${pc(c.yieldGross)}${c.type?.includes("€i") ? " <span class='small'>reale</span>" : c.type === "ETF" ? " <span class='small'>netto</span>" : ""}</div>
          ${c.yieldNet != null ? `<div class="small">dopo imposte ${pc(c.yieldNet)}</div>` : ""}
          ${c.yieldNominal != null ? `<div class="small">≈ nominale ${pc(c.yieldNominal)}</div>` : ""}
          ${c.borsaYield != null ? `<div class="small">Borsa It.: ${pc(c.borsaYield)}</div>` : ""}`
@@ -710,18 +756,39 @@ function render() {
       ${sys && !sys.active ? `<button class="mini-b" data-re="${sys.aid}">Riattiva</button>` : ""}
       ${c.target != null && (!sys || sys.mode === "manual" || Math.abs(sys.price - c.target) > 0.0006) ? `<button class="mini-b" data-auto="${esc(i.id)}" title="Copia il Prezzo target nell'alert">↻ target</button>` : ""}
       ${r.other.length ? `<div class="small">+${r.other.length} altri avvisi</div>` : ""}`;
+    const NV = (sep) => `<td class="nv${sep ? " sep" : ""}">Valore non significativo per questo titolo</td>`;
+    const realYieldCell = i.kind !== "etf" ? NV(false)
+      : c.realYield != null
+        ? `<td class="num${G(same)}" title="${tip}"><div class="b big">${px(c.realYield)}</div><div class="small">${esc((c.partsYield || []).map(([l, v], n) => (n === 0 ? `${l} ${px(v)}` : `+ ${l} ${px(v)}`)).join(" "))}</div></td>`
+        : `<td class="num" title="${tip}"><span class="small">n.d.</span>${miss}</td>`;
     const priceCells = d.error
-      ? `<td colspan="5" class="err sep">⚠️ ${esc(d.error)}</td>`
-      : `<td class="num last sep ${r.hl ? "hl" : G(same)}">${esc(v[0]) || "n.d."}${c.baseSrc === "lettera" ? `<div class="small">lettera ${px(c.base)}</div>` : ""}</td>
+      ? `<td colspan="6" class="err sep">⚠️ ${esc(d.error)}</td>`
+      : `<td class="num last sep ${r.hl ? "hl" : r.rd ? "rd" : G(same)}">${esc(v[0]) || "n.d."}${c.baseSrc === "lettera" ? `<div class="small">lettera ${px(c.base)}</div>` : ""}</td>
          <td class="num${G(same)}" title="${tip}">${c.real != null ? `<div class="b big">${px(c.real)}</div><div class="small">${esc(realNote(c))}</div>` : "n.d."}</td>
+         ${realYieldCell}
          ${yieldTxt === null ? `<td class="nv">Valore non significativo per questo titolo</td>` : `<td class="num${G(same)}" title="${tip}">${yieldTxt}</td>`}
          <td class="num${G(same)}" title="${tip}">${targetTxt}</td>
          <td class="num alcell">${alertTxt}</td>`;
+    const ruleCell = `<td class="num edc"><input class="ed edw" data-ed="varRule" data-id="${esc(i.id)}" value="${esc(i.varRule || "")}" placeholder="+${TH.toLocaleString("it-IT")} -${TH.toLocaleString("it-IT")}" aria-label="Soglia variazione ${esc(i.ticker)}"><div class="small">${esc(ruleText(r.rule, TH))}</div></td>`;
+    // TER, spese di ingresso e rendimento (YTM): si possono scrivere a mano, hanno la precedenza sui dati automatici
+    const edCell = (field, sep) => {
+      const a = c.auto || {}, manual = i[field];
+      if ((field !== "ytm" && i.kind !== "etf") || (field === "ytm" && i.kind !== "etf" && i.kind !== "stock")) return NV(sep);
+      const auto = field === "ter" ? a.ter : field === "entry" ? a.entry : a.ytm, eff = manual ?? auto;
+      const st = manual != null ? "valore inserito da te" + (field === "ter" && a.terCheck && a.terCheck.status !== "confermato" ? " · fonti: " + a.terCheck.messaggio : "")
+        : field === "ter" ? (a.terCheck ? a.terCheck.messaggio : "non letto: scrivilo a mano")
+        : field === "entry" ? (a.entryCheck ? a.entryCheck.messaggio : "0%: nessuna commissione di ingresso del fondo sul mercato secondario")
+        : auto != null ? (a.ytmReal ? "rendimento reale dell'emittente" : "dato dell'emittente") : "non trovato: scrivi a mano il rendimento atteso";
+      const lab = { ter: "TER", entry: "Spese di ingresso", ytm: "YTM" }[field];
+      return `<td class="num edc${sep ? " sep" : ""}"><input class="ed" data-ed="${field}" data-id="${esc(i.id)}" inputmode="decimal" value="${eff != null ? String(eff).replace(".", ",") : ""}" placeholder="a mano" aria-label="${lab} ${esc(i.ticker)}"><span class="unit">%</span><div class="small">${esc(st)}</div></td>`;
+    };
+    const etfCells = edCell("ter", true) + edCell("entry", false) + edCell("ytm", false);
     const moveCells = d.error
-      ? `<td colspan="5" class="sep small">non disponibile</td>`
-      : `<td class="num b sep ${r.hl ? "hl" : G(same)}">${r.delta == null ? "n.d." : `<span class="${r.delta > 0 ? "up" : r.delta < 0 ? "down" : ""}">${sgn(r.delta)}</span>`}</td>
+      ? `<td colspan="3" class="sep small">non disponibile</td>${ruleCell}<td colspan="2" class="sep small">non disponibile</td>`
+      : `<td class="num b sep ${r.hl ? "hl" : r.rd ? "rd" : G(same)}">${r.delta == null ? "n.d." : `<span class="${r.delta > 0 ? "up" : r.delta < 0 ? "down" : ""}">${sgn(r.delta)}</span>`}</td>
          <td class="num b ${signCls(v[1])}${G(unch(keys[1]))}">${esc(v[1]) || "n.d."}</td>
          <td class="num ${r.est == null ? "" : r.est >= 0 ? "up" : "down"}${G(unch(keys[1]))}">${r.est == null ? "n.d." : sgn(r.est) + " €"}</td>
+         ${ruleCell}
          <td class="num b sep${G(unch(keys[2]))}">${esc(v[2]) || "n.d."}</td><td class="num b${G(unch(keys[3]))}">${esc(v[3]) || "n.d."}</td>`;
     // prezzi rilevati nei diversi orari (colonne finali)
     const byT = Object.fromEntries((series[i.id] || []).map((p) => [p[0], p[1]]));
@@ -730,7 +797,8 @@ function render() {
       ? times.map((t, n) => {
           const val = byT[t];
           if (val == null) return `<td class="num ${n === 0 ? "sep" : ""}">–</td>`;
-          const cls = pv == null ? "" : Math.abs(val - pv) > TH + 1e-9 ? " hl" : val === pv ? " gr" : "";
+          const stt = pv == null ? null : varState(rule, TH, val - pv, pv);
+          const cls = pv == null ? "" : stt === "up" ? " hl" : stt === "down" ? " rd" : val === pv ? " gr" : "";
           pv = val;
           return `<td class="num ${n === 0 ? "sep" : ""}${cls}">${p4(val)}</td>`;
         }).join("")
@@ -740,6 +808,7 @@ function render() {
       <td class="isin f2">${esc(i.isin) || "ISIN mancante"}</td>
       <td class="den f3">${esc(d.fullName || i.name)}${d.fullName ? "" : ` <span class="small">(nome inserito da te)</span>`}</td>
       ${priceCells}
+      ${etfCells}
       <td class="num b sep">${eur(i.amount)}</td><td class="num">${(i.amount / D.total * 100).toFixed(1).replace(".", ",")}%</td>
       ${moveCells}
       ${extra.map((k, n) => {
@@ -805,7 +874,7 @@ function buildXlsx(sheets) {
   const fill = (rgb) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${rgb}"/><bgColor indexed="64"/></patternFill></fill>`;
   const side = (n) => `<${n} style="thin"><color rgb="FF6F8079"/></${n}>`;
   const xf = (font, fillId, h) => `<xf numFmtId="0" fontId="${font}" fillId="${fillId}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center" wrapText="1"/></xf>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}"><fonts count="2"><font><b/><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill("FFE14D")}${fill("83F52C")}${fill("FFA94D")}${fill("14232B")}${fill("DCE6EE")}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${side("left")}${side("right")}${side("top")}${side("bottom")}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7">${xf(0, 0, "center")}${xf(1, 5, "center")}${xf(0, 2, "center")}${xf(0, 3, "center")}${xf(0, 4, "center")}${xf(0, 6, "left")}${xf(0, 0, "left")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${NS}"><fonts count="2"><font><b/><sz val="11"/><color rgb="FF000000"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill("FFE14D")}${fill("83F52C")}${fill("FFA94D")}${fill("14232B")}${fill("DCE6EE")}${fill("FF4D4D")}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${side("left")}${side("right")}${side("top")}${side("bottom")}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">${xf(0, 0, "center")}${xf(1, 5, "center")}${xf(0, 2, "center")}${xf(0, 3, "center")}${xf(0, 4, "center")}${xf(0, 6, "left")}${xf(0, 0, "left")}${xf(0, 7, "center")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const n = sheets.length, files = [
     { name: "[Content_Types].xml", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>` },
     { name: "_rels/.rels", text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RNS}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
@@ -843,7 +912,7 @@ function tableToRows() {
     const grp = tr.classList.contains("grp"), row = [];
     for (const td of tr.children) {
       const isTh = String(td.tagName).toUpperCase() === "TH";
-      const style = isTh ? 1 : grp ? 5 : td.classList.contains("nv") ? 4 : td.classList.contains("hl") ? 2 : td.classList.contains("gr") ? 3 : 0;
+      const style = isTh ? 1 : grp ? 5 : td.classList.contains("nv") ? 4 : td.classList.contains("rd") ? 7 : td.classList.contains("hl") ? 2 : td.classList.contains("gr") ? 3 : 0;
       const svg = td.querySelector && td.querySelector("svg.trend");
       let v;
       if (svg) { const t = [...svg.querySelectorAll("circle title")].map((x) => x.textContent); v = t.length ? `da ${t[0]} a ${t.at(-1)} (${t.length} rilevazioni)` : ""; }
@@ -873,7 +942,8 @@ function exportXlsx() {
     const legend = [
       [{ v: "Colore", s: 1 }, { v: "Significato", s: 1 }],
       L("Rilevazione", `${when} (ora italiana), dati con ritardo di circa 15 minuti`),
-      L("Giallo", `Prezzo variato di più di ${TH} € rispetto alla rilevazione precedente`, 2),
+      L("Giallo", `Prezzo in aumento oltre la soglia (predefinita ${TH} €, o quella del titolo) rispetto alla rilevazione precedente`, 2),
+      L("Rosso", "Prezzo in calo oltre la soglia (predefinita o quella del titolo) rispetto alla rilevazione precedente", 7),
       L("Verde", "Cella non aggiornata: è ancora l'ultimo valore ricevuto", 3),
       L("Arancione", "Valore non significativo per questo titolo", 4),
       L("Bianco", "Valore in aggiornamento (a video è nero con il tema scuro): cambiato rispetto alla rilevazione precedente o prima lettura", 0),
@@ -897,12 +967,12 @@ $("#btnCsv").onclick = () => {
   if (!D) return;
   const extra = dedupeCols(Object.keys(Object.assign({}, ...TABLE_ROWS.map((r) => r.f))).filter((k) => !PIN.some(([, re]) => re.test(k))), TABLE_ROWS);
   const times = [...new Set(Object.values(D.series).flatMap((a) => a.map((p) => p[0])))].sort();
-  const head = ["Rilevazione", "Tipo", "ISIN", "Denominazione", "Prezzo attuale", "Prezzo reale", "Interesse effettivo annuo %", "Prezzo target", "Prezzo alert", "Gruppo", "Importo", "Delta prec.", "Var %", "Var. € stima", ...extra, ...times.map(hhmm)];
+  const head = ["Rilevazione", "Tipo", "ISIN", "Denominazione", "Prezzo attuale", "Prezzo reale", "Prezzo reale per rendimento", "Interesse effettivo annuo %", "Prezzo target", "Prezzo alert", "Gruppo", "Importo", "Delta prec.", "Var %", "Var. € stima", ...extra, ...times.map(hhmm)];
   const csvc = (x) => `"${String(x ?? "").replace(/"/g, '""')}"`;
   const n3 = (x) => (x == null ? "" : (+x).toFixed(3).replace(".", ","));
   const lines = TABLE_ROWS.map((r) => {
     const byT = Object.fromEntries((D.series[r.i.id] || []).map((p) => [p[0], p[1]]));
-    return [tfmt(D.latest.t, true), r.c.type, r.i.isin, r.d.fullName || r.i.name, r.d.last ?? "", n3(r.c.real), r.c.yieldGross == null ? "" : r.c.yieldGross.toFixed(2).replace(".", ","), n3(r.c.target), r.sys ? n3(r.sys.price) : "", r.i.group, r.i.amount, r.delta == null ? "" : r.delta.toFixed(3), r.d.pct ?? "", r.est == null ? "" : r.est.toFixed(2), ...extra.map((k) => r.f[k] ?? ""), ...times.map((t) => (byT[t] ?? ""))].map(csvc).join(";");
+    return [tfmt(D.latest.t, true), r.c.type, r.i.isin, r.d.fullName || r.i.name, r.d.last ?? "", n3(r.c.real), n3(r.c.realYield), r.c.yieldGross == null ? "" : r.c.yieldGross.toFixed(2).replace(".", ","), n3(r.c.target), r.sys ? n3(r.sys.price) : "", r.i.group, r.i.amount, r.delta == null ? "" : r.delta.toFixed(3), r.d.pct ?? "", r.est == null ? "" : r.est.toFixed(2), ...extra.map((k) => r.f[k] ?? ""), ...times.map((t) => (byT[t] ?? ""))].map(csvc).join(";");
   });
   const blob = new Blob(["\ufeff" + [head.map(csvc).join(";"), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "borsa-" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + ".csv"; a.click();
@@ -968,7 +1038,23 @@ $("#tbl").addEventListener("click", async (e) => {
   openId = tr.dataset.id; renderSheet(openId); $("#dlg").showModal();
 });
 $("#tbl").addEventListener("change", async (e) => {
-  const el = e.target; if (!el.dataset.sys) return;
+  const el = e.target;
+  if (el.dataset.ed) { // TER, spese di ingresso, YTM, soglia di variazione
+    const field = el.dataset.ed, raw = el.value.trim();
+    try {
+      let value = null;
+      if (raw !== "") {
+        if (field === "varRule") { const r = parseVarRule(raw); if (!r.ok) throw new Error("Soglia variazione: " + r.error); value = raw; }
+        else if (/^-?\d+([.,]\d+)?$/.test(raw)) value = Number(raw.replace(",", "."));
+        else throw new Error("Scrivi solo il numero, con virgola o punto, senza simboli (es. 0,09)");
+      }
+      await api("instruments/param", { method: "POST", body: JSON.stringify({ id: el.dataset.id, field, value }) });
+      await load();
+      toast(value === null ? "Valore manuale cancellato: tornano i dati automatici" : "Valore salvato: ha la precedenza sui dati automatici");
+    } catch (err) { toast(err.message); render(); }
+    return;
+  }
+  if (!el.dataset.sys) return;
   const raw = el.value.trim();
   try {
     const price = raw === "" ? null : toNum(raw);
@@ -1110,7 +1196,7 @@ document.addEventListener("keydown", (e) => {
   const KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown", "Enter", "Escape"];
   if (!KEYS.includes(e.key) || e.ctrlKey || e.altKey || e.metaKey) return;
   const t = e.target;
-  if (t.classList?.contains("alin")) { if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); t.blur(); } return; } // Invio salva, Esc esce dalla casella
+  if (t.classList?.contains("alin") || t.classList?.contains("ed")) { if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); t.blur(); } return; } // Invio salva, Esc esce dalla casella
   if (/^(INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY)$/.test(t.tagName)) return; // nelle caselle le frecce muovono il cursore di testo
   if ($("#app").hidden || !$("#wiz").hidden || $("#dlg").open || e.key === "Escape") return;
   const rows = rowsEls(); if (!rows.length) return;
@@ -1140,11 +1226,14 @@ function setPoll() {
   const sec = Math.max(20, Math.min(60, (D?.refreshMinutes || 5) * 30)); // rilegge più spesso se l'intervallo è breve
   if (sec === pollSec) return;
   pollSec = sec; clearInterval(pollTimer);
-  pollTimer = setInterval(() => { if (appStarted && !$("#app").hidden && !document.hidden && !document.activeElement?.classList?.contains("alin") && document.activeElement !== $("#refMin")) load(); }, sec * 1000);
+  pollTimer = setInterval(() => { if (appStarted && !$("#app").hidden && !document.hidden && !document.activeElement?.classList?.contains("alin") && !document.activeElement?.classList?.contains("ed") && document.activeElement !== $("#refMin")) load(); }, sec * 1000);
 }
 setPoll();
 document.addEventListener("visibilitychange", () => { if (appStarted && !$("#app").hidden && !document.hidden) load(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 </script>
+<footer id="nlfy">
+  <a href="https://www.netlify.com" target="_blank" rel="noopener">This site is powered by Netlify</a>
+</footer>
 </body>
 </html>
