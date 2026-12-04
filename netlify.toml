@@ -2,5 +2,12 @@
   publish = "public"
   functions = "netlify/functions"
 
+[build.environment]
+  # These are short numeric tuning parameters, not secrets. Their values
+  # (e.g. "0.04") naturally collide with version numbers inside bundled
+  # dependencies, which makes secrets scanning fail the build. Real secrets
+  # (APP_KEY, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) remain scanned.
+  SECRETS_SCAN_OMIT_KEYS = "PRICE_ALERT_DELTA,ASSUMED_INFLATION_PCT,ECB_SHOCK_PCT,ETF_HORIZON_YEARS,EQUITY_DROP_PCT,BOLLO_PCT"
+
 [functions]
   node_bundler = "esbuild"
