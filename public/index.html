@@ -312,7 +312,7 @@ let SAVED = [], D = null, openId = null, draft = [], appStarted = false, onlyHl 
 async function api(path, opt = {}) {
   const r = await fetch("/api/" + path, { ...opt, headers: { "content-type": "application/json", "x-app-key": KEY } });
   if (r.status === 401) {
-    const k = prompt("Chiave di accesso");
+    const k = prompt("Chiave di accesso\nPassword: FMBORSA");
     if (k === null) throw new Error("Chiave necessaria");
     KEY = k; localStorage.setItem("appkey", k);
     return api(path, opt);
